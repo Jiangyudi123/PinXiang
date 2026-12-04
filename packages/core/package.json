@@ -1,0 +1,48 @@
+{
+  "name": "pinxiang-core",
+  "version": "0.9.0",
+  "description": "品相 · 面向电商视觉内容生产的节点式 AI 工作流引擎：DAG 调度、异步任务管理、多模型 Provider 适配",
+  "type": "module",
+  "license": "MIT",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "workflow-engine",
+    "dag",
+    "ai",
+    "image-generation",
+    "video-generation",
+    "ecommerce",
+    "typescript",
+    "node-based"
+  ],
+  "scripts": {
+    "build": "tsc --project tsconfig.json",
+    "typecheck": "tsc --noEmit",
+    "dev": "tsc --watch --project tsconfig.json",
+    "pretest": "npm run build",
+    "test": "node --experimental-transform-types --test __tests__/*.test.ts src/nodes/__tests__/*.test.ts",
+    "test:chain": "node --experimental-transform-types ecommerce_chain_test.mjs"
+  },
+  "dependencies": {
+    "node-edge-tts": "^1.2.10"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0"
+  }
+}

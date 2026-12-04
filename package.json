@@ -1,48 +1,18 @@
 {
-  "name": "pinxiang-core",
+  "name": "pinxiang",
   "version": "0.9.0",
-  "description": "品相 · 面向电商视觉内容生产的节点式 AI 工作流引擎：DAG 调度、异步任务管理、多模型 Provider 适配",
-  "type": "module",
-  "license": "MIT",
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
-    }
-  },
-  "files": [
-    "dist",
-    "README.md",
-    "LICENSE"
+  "private": true,
+  "description": "品相 · 电商视觉内容生产工具（引擎 + 服务端）",
+  "workspaces": [
+    "packages/*"
   ],
   "engines": {
     "node": ">=22"
   },
-  "keywords": [
-    "workflow-engine",
-    "dag",
-    "ai",
-    "image-generation",
-    "video-generation",
-    "ecommerce",
-    "typescript",
-    "node-based"
-  ],
   "scripts": {
-    "build": "tsc --project tsconfig.json",
-    "typecheck": "tsc --noEmit",
-    "dev": "tsc --watch --project tsconfig.json",
-    "pretest": "npm run build",
-    "test": "node --experimental-transform-types --test __tests__/*.test.ts src/nodes/__tests__/*.test.ts",
-    "test:chain": "node --experimental-transform-types ecommerce_chain_test.mjs"
-  },
-  "dependencies": {
-    "node-edge-tts": "^1.2.10"
-  },
-  "devDependencies": {
-    "@types/node": "^22.0.0",
-    "typescript": "^5.7.0"
+    "build": "npm run build --workspace pinxiang-core && npm run build --workspace pinxiang-server",
+    "test": "npm run test --workspace pinxiang-core",
+    "test:server": "npm run test --workspace pinxiang-server",
+    "typecheck": "npm run typecheck --workspace pinxiang-core && npm run typecheck --workspace pinxiang-server"
   }
 }

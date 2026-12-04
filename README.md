@@ -1,58 +1,79 @@
-# 品相 · Core
+# 品相 · Pinxiang
 
-面向电商视觉内容生产的**节点式 AI 工作流引擎**。把「上传素材 → 抠主体 → 拆卖点 → 写提示词 → 批量出图/出视频 → 按平台规格导出」串成一条可视化流水线，底层统一调度十余家图像与视频模型。
+面向电商视觉内容生产的**节点式 AI 工作流工具**。把「上传素材 → 抠主体 → 拆卖点 → 写提示词 → 批量出图/出视频 → 按平台规格导出」串成一条流水线，底层统一调度十余家图像与视频模型。
 
-这是品相桌面版里的引擎层（`packages/core`），从产品中抽出来独立开源：不含界面、不含服务端，只保留可复用的调度内核。
+本仓库包含两块：可独立复用的**工作流引擎**，以及承载它的 **HTTP/WebSocket 服务层**。
 
 ```
 Start → 素材输入 → 卖点分层 → 提示词分配 → 批量出图 → 平台导出
                      ↑ 每个环节都是一个可替换的节点
 ```
 
-## 目录
+## 仓库组成
 
-- [核心能力](#核心能力)
-- [快速开始](#快速开始)
-- [用法示例](#用法示例)
-- [节点库](#节点库)
-- [模型接入](#模型接入)
-- [工程结构](#工程结构)
-- [设计取舍](#设计取舍)
-- [已知限制](#已知限制)
+| 目录 | 内容 | 说明 |
+|---|---|---|
+| `packages/core` | 工作流引擎 | 调度、节点、模型适配。**零框架依赖**，可嵌进任何 Node 服务 |
+| `packages/server` | 服务层 | Fastify + WebSocket + SQLite，负责任务队列、执行记录、素材库 |
+| — | 界面层 | 未包含在本仓库。桌面版的可视化画布由 `core` 驱动 |
+
+规模：引擎 133 个源文件 / 约 20,000 行，服务端 31 个源文件 / 约 7,500 行，测试合计 49 个文件 / 约 5,700 行。
 
 ## 核心能力
+
+### 引擎（`packages/core`）
 
 | 能力 | 说明 |
 |---|---|
 | **DAG 调度** | 拓扑排序、环路检测、增量执行、断点续跑（`resume` / `pauseForAsyncTask`） |
 | **类型化端口** | 端口带数据类型，连线前校验兼容性，避免「图连错了运行时才炸」 |
-| **异步任务管理** | 视频这类分钟级任务走轮询：失败退避重试、超限放弃、状态可查 |
+| **异步任务管理** | 视频这类分钟级任务走轮询：失败指数退避、超限放弃、状态可查 |
 | **多 Provider 适配** | 一套 `IApiProvider` 接口抹平 12 家模型厂商的参数差异 |
 | **事件总线** | 节点开始/完成/失败/进度逐条上报，前端可直接驱动进度条 |
-| **工作流序列化** | 带 schema 版本号，旧工作流可迁移读取 |
-| **零 UI 依赖** | 除 `node-edge-tts`（配音节点）外只用 Node 内置模块，可嵌进任何 Node 服务 |
+| **零框架依赖** | 除 `node-edge-tts`（配音节点）外只用 Node 内置模块 |
 
-源码 133 个文件、约 20,000 行 TypeScript；测试 39 个文件、约 5,200 行。
+### 服务层（`packages/server`）
+
+| 能力 | 说明 |
+|---|---|
+| **工作流 CRUD** | 创建、读取、版本快照与回滚 |
+| **执行调度** | 单次执行、批量排队、失败重试；逐张出图进度经 WebSocket 实时推送 |
+| **素材库** | 上传、分类、检索，落盘 + SQLite 元数据双写 |
+| **任务中心** | 异步任务状态查询、取消、历史留档 |
+| **A/B 与调度** | 同一工作流多版本对比；定时触发 |
+| **Webhook** | 外部系统回调与分享链接 |
+
+技术栈：Fastify 5、`node:sqlite`（Node 内置，无原生编译依赖）、`@fastify/websocket`。
 
 ## 快速开始
 
-需要 Node.js 22 或更高（用到 `--experimental-transform-types` 直接跑 TS 测试）。
+需要 Node.js 22 或更高（用到 `--experimental-transform-types` 直接跑 TS 测试，以及内置的 `node:sqlite`）。
 
 ```bash
 git clone https://github.com/Jiangyudi123/JYD.git
 cd JYD
-npm install
-npm run build     # tsc 编译到 dist/
-npm test          # 跑单元测试
-node examples/minimal-workflow.mjs   # 跑一个最小可执行工作流
+npm install          # 根目录一次装齐两个 workspace
+npm run build        # 先编译引擎，再编译服务端
+npm test             # 引擎测试
+npm run test:server  # 服务端测试
+node packages/core/examples/minimal-workflow.mjs   # 跑一个最小工作流
 ```
 
-`npm test` 默认只跑不需要外部凭据的用例。涉及真实模型接口的用例会自动跳过，需要验证时显式开启：
+默认只跑不需要外部凭据的用例。涉及真实模型接口的用例会自动跳过，需要验证时显式开启：
 
 ```bash
 AGNES_API_KEY=xxx USE_REAL_AGNES_API=true npm test   # Agnes 图像/视频
 PINXIANG_LIVE_TTS=1 npm test                         # edge-tts 语音合成
 ```
+
+启动服务端：
+
+```bash
+node packages/server/dist/server.js
+# 默认 http://127.0.0.1:4000，GET /health 探活
+```
+
+可用环境变量：`PORT`、`DB_PATH`、`ASSETS_DIR`、`STORAGE_DIR`、`USE_SQLITE`、`API_TOKEN`。模型凭据按需配置，缺失时对应 Provider 不可用，不会返回假数据。
 
 ## 用法示例
 
@@ -83,11 +104,11 @@ const result = await engine.execute({
   createdAt: Date.now(), updatedAt: Date.now(),
 });
 
-console.log(result.success);            // true
+console.log(result.success);             // true
 console.log(engine.getExecutionOrder()); // ['c', 'out']
 ```
 
-完整可跑版本见 [`examples/minimal-workflow.mjs`](examples/minimal-workflow.mjs)。
+完整可跑版本见 [`packages/core/examples/minimal-workflow.mjs`](packages/core/examples/minimal-workflow.mjs)。
 
 ## 节点库
 
@@ -103,7 +124,7 @@ console.log(engine.getExecutionOrder()); // ['c', 'out']
 | 控制流 | 分支、人工输入、子工作流、重试+降级、限速队列、质量评分 |
 | 输出 | 结果墙、导出到平台 |
 
-每个节点是一个 `BaseNode` 子类，自带 `DEFINITION`（端口 + 参数 + 参数校验）和 `execute`。加新节点不用改引擎：实现类 → 注册到 `NodeRegistry` 即可。
+每个节点是一个 `BaseNode` 子类，自带 `DEFINITION`（端口 + 参数 + 校验）和 `execute`。加新节点不用改引擎：实现类 → 注册到 `NodeRegistry` 即可。
 
 ## 模型接入
 
@@ -116,21 +137,34 @@ console.log(engine.getExecutionOrder()); // ['c', 'out']
 | 文本 | Qwen、通用 OpenAI 兼容接口 |
 | 测试 | LocalMock（本地假数据，不产生任何外部请求） |
 
-模型元信息（能力、尺寸档位、参数 schema）集中在 `src/models/*-models.ts`，按厂商分文件维护，`ModelRegistry` 统一索引。
+模型元信息（能力、尺寸档位、参数 schema）集中在 `packages/core/src/models/*-models.ts`，按厂商分文件维护，`ModelRegistry` 统一索引。
 
 ## 工程结构
 
 ```
-src/
-├── engine/        # 调度核心：执行、暂停恢复、事件、校验、任务管理
-├── nodes/         # 节点基类、注册表、58 个内置节点
-├── providers/     # IApiProvider 接口 + 12 家厂商适配器
-├── models/        # 各厂商模型清单与参数 schema
-├── types/         # 数据类型、执行状态、工作流 schema
-├── connections/   # 连接校验、DAG 检测
-├── serializer/    # 工作流序列化与版本迁移
-├── config/        # 运行时配置
-└── utils/         # 纯 JS 工具（浏览器可用）
+.
+├── package.json              # 私有根包，npm workspaces
+├── docs/ARCHITECTURE.md      # 引擎架构与执行时序
+└── packages/
+    ├── core/                 # 工作流引擎
+    │   ├── src/
+    │   │   ├── engine/       # 调度：执行、暂停恢复、事件、校验、任务管理
+    │   │   ├── nodes/        # 节点基类、注册表、58 个内置节点
+    │   │   ├── providers/    # IApiProvider 接口 + 12 家厂商适配器
+    │   │   ├── models/       # 各厂商模型清单与参数 schema
+    │   │   ├── connections/  # 连接校验、DAG 检测
+    │   │   ├── serializer/   # 工作流序列化与版本迁移
+    │   │   └── types/        # 数据类型、执行状态、工作流 schema
+    │   ├── __tests__/
+    │   └── examples/
+    └── server/               # HTTP/WebSocket 服务层
+        ├── src/
+        │   ├── server.ts     # 入口，注册路由与静态资源
+        │   ├── routes/       # 13 组路由：工作流、执行、素材、任务、调度…
+        │   ├── storage/      # SQLite / 文件存储、迁移、生成图缓存
+        │   ├── queue/        # 任务队列
+        │   └── websocket/    # 事件广播
+        └── __tests__/
 ```
 
 更细的模块职责与一次执行的完整时序见 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)。
@@ -145,12 +179,14 @@ src/
 
 **长任务不阻塞。** 视频生成走 `AsyncTaskManager`：提交拿 taskId，之后轮询，失败按指数退避重试。工作流可以暂停，保存状态，再恢复。
 
+**后台清理任务不挂住进程。** 缓存清理用 `unref()` 的定时器：进程该退就退，不被清理任务拖着。
+
 ## 已知限制
 
 - 需要 Node.js 22+，测试依赖实验性的类型剥离特性
 - 涉及真实模型的用例需自备 API Key，默认跳过
-- 只做执行内核，不含工作流编辑器界面与 HTTP 服务层
-- `ecommerce_chain_test.mjs` 是端到端链路演示，需用 `PINXIANG_SAMPLE_IMAGE=<产品图路径> node ecommerce_chain_test.mjs` 提供一张素材图，未提供时自动跳过
+- 只做引擎与服务端，不含可视化编辑界面与桌面打包
+- `packages/core/ecommerce_chain_test.mjs` 是端到端链路演示，需用 `PINXIANG_SAMPLE_IMAGE=<产品图路径>` 提供素材图，未提供时自动跳过
 
 ## License
 

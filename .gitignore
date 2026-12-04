@@ -11,6 +11,9 @@ data/
 *.sqlite
 *.db
 
+# 测试临时目录
+.tmp-api/
+
 # 日志与临时文件
 *.log
 npm-debug.log*
