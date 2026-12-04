@@ -7,7 +7,9 @@ dist/
 *.tsbuildinfo
 
 # 运行时数据（工作流快照、生成结果、素材缓存）
-data/
+# 只忽略根目录与各包根目录下的 data，避免误伤 src/data 这类源码目录
+/data/
+/packages/*/data/
 *.sqlite
 *.db
 
