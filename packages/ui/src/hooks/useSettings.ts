@@ -26,6 +26,7 @@ const DEFAULT_SETTINGS: UserSettings = {
   gridSpacing: 'medium',
 };
 
+// 键名沿用旧值：改名会导致已保存的本地设置丢失，此处刻意不改
 const STORAGE_KEY = 'ai-workflow-settings';
 
 function loadSettings(): UserSettings {

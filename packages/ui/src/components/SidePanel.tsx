@@ -102,8 +102,8 @@ export function SidePanel({
   // 任务中心删了记录 / 别处清了历史 -> 这里重新拉一次，避免统计面板显示已删除的记录
   React.useEffect(() => {
     const bump = () => setRefreshHistory((n) => n + 1);
-    window.addEventListener("mhw:history-changed", bump);
-    return () => window.removeEventListener("mhw:history-changed", bump);
+    window.addEventListener("pinxiang:history-changed", bump);
+    return () => window.removeEventListener("pinxiang:history-changed", bump);
   }, []);
 
   const executionHistory: ExecutionResult[] = statsExecutions;

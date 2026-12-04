@@ -61,7 +61,7 @@ export function TaskCenterPanel({ onClose }: Props) {
       await fetch(`/api/executions/${execId}`, { method: "DELETE" });
       setTasks(prev => prev.filter(t => t.id !== execId));
       // 通知右侧统计面板重新拉数据（否则它还显示着刚删掉的那条）
-      window.dispatchEvent(new Event("mhw:history-changed"));
+      window.dispatchEvent(new Event("pinxiang:history-changed"));
     } catch { /* ignore */ }
   }
 
@@ -71,7 +71,7 @@ export function TaskCenterPanel({ onClose }: Props) {
     try {
       await fetch("/api/executions/clear", { method: "POST" });
       setTasks([]);
-      window.dispatchEvent(new Event("mhw:history-changed"));
+      window.dispatchEvent(new Event("pinxiang:history-changed"));
     } catch { /* ignore */ }
   }
 

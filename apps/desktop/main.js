@@ -15,7 +15,7 @@ const LOG_MAX_BYTES = 5 * 1024 * 1024; // 单个日志最多 5MB，超了就滚�
 
 function log(msg) {
   try {
-    const logFile = path.join(app.getPath('temp'), 'mhw_debug.log');
+    const logFile = path.join(app.getPath('temp'), 'pinxiang_debug.log');
     // 轮转：超上限就把当前文件改名成 .1（只留一份），避免长年累月涨到几百 MB
     try {
       const st = fs.statSync(logFile);
@@ -29,7 +29,7 @@ function log(msg) {
   } catch (_) { /* 日志写不了也不能影响启动 */ }
 }
 
-log('=== MHW START ===');
+log('=== PINXIANG START ===');
 
 
 /** 优先用随程序附带的 node，找不到再退回系统里的 */
@@ -234,7 +234,7 @@ function setupDiagnosticsIpc() {
   ipcMain.handle('diag:copyInfo', async () => {
     try {
       const os = require('os');
-      const logFile = path.join(app.getPath('temp'), 'mhw_debug.log');
+      const logFile = path.join(app.getPath('temp'), 'pinxiang_debug.log');
       let tail = '';
       try {
         tail = fs.readFileSync(logFile, 'utf8').split('\n').slice(-80).join('\n');
@@ -295,8 +295,8 @@ app.whenReady().then(async () => {
     });
 
     // 调试窗口：客户版默认不弹（看着像半成品）。
-    // 排查问题时可设 MHW_DEVTOOLS=1 打开，或按 F12 / Ctrl+Shift+I。
-    if (process.env.MHW_DEVTOOLS === '1') {
+    // 排查问题时可设 PINXIANG_DEVTOOLS=1 打开，或按 F12 / Ctrl+Shift+I。
+    if (process.env.PINXIANG_DEVTOOLS === '1') {
       mainWindow.webContents.openDevTools({ mode: 'detach' });
     }
 

@@ -70,7 +70,7 @@ export function localizeRemoteImageAsync(remoteUrl: string): Promise<GeneratedIm
   return (async () => {
     try {
       const res = await fetch(remoteUrl, {
-        headers: { "User-Agent": "Mozilla/5.0 (ai-workflow-local-cache)" },
+        headers: { "User-Agent": "Mozilla/5.0 (pinxiang-local-cache)" },
         signal: AbortSignal.timeout(30_000),
       });
       if (!res.ok) {
