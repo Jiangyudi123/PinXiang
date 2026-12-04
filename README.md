@@ -1,8 +1,8 @@
 # 品相 · Pinxiang
 
-面向电商视觉内容生产的**节点式 AI 工作流工具**。把「上传素材 → 抠主体 → 拆卖点 → 写提示词 → 批量出图/出视频 → 按平台规格导出」串成一条流水线，底层统一调度十余家图像与视频模型。
+面向电商视觉内容生产的**节点式 AI 工作流工具**。把「上传素材 → 抠主体 → 拆卖点 → 写提示词 → 批量出图/出视频 → 按平台规格导出」串成一条可视化流水线，底层统一调度十余家图像与视频模型。
 
-本仓库包含两块：可独立复用的**工作流引擎**，以及承载它的 **HTTP/WebSocket 服务层**。
+本仓库是完整实现：引擎、服务端、可视化编辑器、桌面外壳四层俱全。
 
 ```
 Start → 素材输入 → 卖点分层 → 提示词分配 → 批量出图 → 平台导出
@@ -13,11 +13,12 @@ Start → 素材输入 → 卖点分层 → 提示词分配 → 批量出图 →
 
 | 目录 | 内容 | 说明 |
 |---|---|---|
-| `packages/core` | 工作流引擎 | 调度、节点、模型适配。**零框架依赖**，可嵌进任何 Node 服务 |
-| `packages/server` | 服务层 | Fastify + WebSocket + SQLite，负责任务队列、执行记录、素材库 |
-| — | 界面层 | 未包含在本仓库。桌面版的可视化画布由 `core` 驱动 |
+| `packages/core` | 工作流引擎 | 调度、节点、模型适配。零框架依赖，可嵌进任何 Node 服务 |
+| `packages/server` | 服务层 | Fastify + WebSocket + SQLite，负责执行调度、任务队列、素材库 |
+| `packages/ui` | 可视化编辑器 | React 18 + ReactFlow，画布拖拽、节点参数、实时执行进度 |
+| `apps/desktop` | 桌面外壳 | Electron，启动本地服务并加载界面 |
 
-规模：引擎 133 个源文件 / 约 20,000 行，服务端 31 个源文件 / 约 7,500 行，测试合计 49 个文件 / 约 5,700 行。
+规模：引擎 133 个源文件 / 约 20,000 行，服务端 31 个 / 约 7,500 行，界面 130 个 / 约 22,900 行，外壳约 400 行。测试合计 429 个用例。
 
 ## 核心能力
 
@@ -41,9 +42,19 @@ Start → 素材输入 → 卖点分层 → 提示词分配 → 批量出图 →
 | **素材库** | 上传、分类、检索，落盘 + SQLite 元数据双写 |
 | **任务中心** | 异步任务状态查询、取消、历史留档 |
 | **A/B 与调度** | 同一工作流多版本对比；定时触发 |
-| **Webhook** | 外部系统回调与分享链接 |
+| **静态托管** | 直接托管已构建的界面，一条命令起完整应用 |
 
 技术栈：Fastify 5、`node:sqlite`（Node 内置，无原生编译依赖）、`@fastify/websocket`。
+
+### 界面（`packages/ui`）
+
+| 能力 | 说明 |
+|---|---|
+| **画布编辑** | 拖拽建节点、连线、框选、小地图、快捷键 |
+| **参数面板** | 按节点定义动态渲染表单，类型驱动校验 |
+| **执行可视化** | 节点状态着色、逐张进度、日志面板、结果预览 |
+| **工作流管理** | 模板库、版本历史、导入导出 |
+| **主题与引导** | 明暗主题、新手引导、错误码速查表 |
 
 ## 快速开始
 
@@ -52,12 +63,28 @@ Start → 素材输入 → 卖点分层 → 提示词分配 → 批量出图 →
 ```bash
 git clone https://github.com/Jiangyudi123/JYD.git
 cd JYD
-npm install          # 根目录一次装齐两个 workspace
-npm run build        # 先编译引擎，再编译服务端
+npm install          # 一次装齐四个 workspace
+npm run build        # 引擎 → 界面 → 服务端
 npm test             # 引擎测试
 npm run test:server  # 服务端测试
-node packages/core/examples/minimal-workflow.mjs   # 跑一个最小工作流
+npm run test:ui      # 界面测试
 ```
+
+**跑起来看界面**（二选一）：
+
+```bash
+npm run serve        # 起服务端，浏览器打开 http://127.0.0.1:4000
+npm start            # 起桌面版（需要 Electron，首次启动会自己拉起服务）
+```
+
+开发模式（前后端分离，热更新）：
+
+```bash
+npm run dev --workspace pinxiang-ui      # 界面 :5173，代理到 :4000
+npm run dev --workspace pinxiang-server  # 服务端 :4000
+```
+
+服务端可用环境变量：`PORT`、`DB_PATH`、`ASSETS_DIR`、`STORAGE_DIR`、`USE_SQLITE`、`API_TOKEN`。模型凭据按需配置，缺失时对应 Provider 不可用，不会返回假数据。
 
 默认只跑不需要外部凭据的用例。涉及真实模型接口的用例会自动跳过，需要验证时显式开启：
 
@@ -66,16 +93,9 @@ AGNES_API_KEY=xxx USE_REAL_AGNES_API=true npm test   # Agnes 图像/视频
 PINXIANG_LIVE_TTS=1 npm test                         # edge-tts 语音合成
 ```
 
-启动服务端：
-
-```bash
-node packages/server/dist/server.js
-# 默认 http://127.0.0.1:4000，GET /health 探活
-```
-
-可用环境变量：`PORT`、`DB_PATH`、`ASSETS_DIR`、`STORAGE_DIR`、`USE_SQLITE`、`API_TOKEN`。模型凭据按需配置，缺失时对应 Provider 不可用，不会返回假数据。
-
 ## 用法示例
+
+引擎可以脱离界面单独使用：
 
 ```js
 import {
@@ -124,7 +144,7 @@ console.log(engine.getExecutionOrder()); // ['c', 'out']
 | 控制流 | 分支、人工输入、子工作流、重试+降级、限速队列、质量评分 |
 | 输出 | 结果墙、导出到平台 |
 
-每个节点是一个 `BaseNode` 子类，自带 `DEFINITION`（端口 + 参数 + 校验）和 `execute`。加新节点不用改引擎：实现类 → 注册到 `NodeRegistry` 即可。
+每个节点是一个 `BaseNode` 子类，自带 `DEFINITION`（端口 + 参数 + 校验）和 `execute`。加新节点不用改引擎：实现类 → 注册到 `NodeRegistry` 即可，界面会自动渲染它的参数表单。
 
 ## 模型接入
 
@@ -145,26 +165,23 @@ console.log(engine.getExecutionOrder()); // ['c', 'out']
 .
 ├── package.json              # 私有根包，npm workspaces
 ├── docs/ARCHITECTURE.md      # 引擎架构与执行时序
+├── apps/
+│   └── desktop/              # Electron 外壳：拉起服务端 + 加载界面
 └── packages/
     ├── core/                 # 工作流引擎
-    │   ├── src/
-    │   │   ├── engine/       # 调度：执行、暂停恢复、事件、校验、任务管理
-    │   │   ├── nodes/        # 节点基类、注册表、58 个内置节点
-    │   │   ├── providers/    # IApiProvider 接口 + 12 家厂商适配器
-    │   │   ├── models/       # 各厂商模型清单与参数 schema
-    │   │   ├── connections/  # 连接校验、DAG 检测
-    │   │   ├── serializer/   # 工作流序列化与版本迁移
-    │   │   └── types/        # 数据类型、执行状态、工作流 schema
-    │   ├── __tests__/
-    │   └── examples/
-    └── server/               # HTTP/WebSocket 服务层
-        ├── src/
-        │   ├── server.ts     # 入口，注册路由与静态资源
-        │   ├── routes/       # 13 组路由：工作流、执行、素材、任务、调度…
-        │   ├── storage/      # SQLite / 文件存储、迁移、生成图缓存
-        │   ├── queue/        # 任务队列
-        │   └── websocket/    # 事件广播
-        └── __tests__/
+    │   ├── src/engine/       # 调度：执行、暂停恢复、事件、校验、任务管理
+    │   ├── src/nodes/        # 节点基类、注册表、58 个内置节点
+    │   ├── src/providers/    # IApiProvider 接口 + 12 家厂商适配器
+    │   ├── src/models/       # 模型清单与参数 schema
+    │   └── src/serializer/   # 工作流序列化与版本迁移
+    ├── server/               # HTTP/WebSocket 服务层
+    │   ├── src/routes/       # 13 组路由
+    │   ├── src/storage/      # SQLite / 文件存储、迁移、生成图缓存
+    │   └── src/queue/        # 任务队列
+    └── ui/                   # 可视化编辑器
+        ├── src/components/   # 画布、面板、节点表单
+        ├── src/hooks/        # 执行、选择、设置等状态逻辑
+        └── src/stubs/        # 浏览器端 Node 模块替身
 ```
 
 更细的模块职责与一次执行的完整时序见 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)。
@@ -181,11 +198,13 @@ console.log(engine.getExecutionOrder()); // ['c', 'out']
 
 **后台清理任务不挂住进程。** 缓存清理用 `unref()` 的定时器：进程该退就退，不被清理任务拖着。
 
+**界面只认节点定义，不认具体实现。** 节点表单由 `DEFINITION` 动态生成，所以新增节点不需要改前端代码。
+
 ## 已知限制
 
 - 需要 Node.js 22+，测试依赖实验性的类型剥离特性
 - 涉及真实模型的用例需自备 API Key，默认跳过
-- 只做引擎与服务端，不含可视化编辑界面与桌面打包
+- 桌面外壳只做到开发态启动，未内置打包配置（`electron-builder` 需自行添加）
 - `packages/core/ecommerce_chain_test.mjs` 是端到端链路演示，需用 `PINXIANG_SAMPLE_IMAGE=<产品图路径>` 提供素材图，未提供时自动跳过
 
 ## License

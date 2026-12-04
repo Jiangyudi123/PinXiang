@@ -1,0 +1,160 @@
+/* ComfyUI 风格全局样式 */
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* ReactFlow 覆盖样式 */
+.react-flow__node {
+  border-radius: 8px !important;
+}
+
+/* P5.3 节点外层 div 宽度塌缩修复：ReactFlow 测量内容窄时把 wrapper 塌成 ~65px，
+   断点凸出 -16px 后被裁切/挤到节点外。强制外层 wrapper 满足 min-width，
+   断点定位回正确的节点边缘（纯观感修复，不影响出图功能） */
+.react-flow__node,
+.react-flow__node .react-flow__node {
+  min-width: 160px !important;
+  box-sizing: border-box !important;
+}
+
+.react-flow__node.selected .node {
+  box-shadow: 0 0 0 2px #58a6ff !important;
+}
+
+/* 端口断点：16px 圆点 + 发光 + 凸出节点边缘，扩大交互热区 */
+/* ReactFlow v11 自带 CSS 会把 .react-flow__handle 固定为 6px 并加 transform: scale(0.25)
+   导致实际渲染仅 ~3.9px。用 * 通配 + 全约束锁死尺寸，覆盖任何来源的压缩 */
+.react-flow__handle,
+div .react-flow__handle {
+  width: 16px !important;
+  height: 16px !important;
+  min-width: 16px !important;
+  min-height: 16px !important;
+  max-width: 16px !important;
+  max-height: 16px !important;
+  box-sizing: border-box !important;
+  border-radius: 50% !important;
+  border: 2px solid #0d1117 !important;
+  background: var(--port-color, #8b949e) !important;
+  box-shadow: 0 0 0 2px var(--port-color, #8b949e), 0 0 12px 3px var(--port-color, #8b949e) !important;
+  transition: box-shadow 0.15s !important;
+  z-index: 30 !important;
+  cursor: crosshair !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+
+/* 凸出节点边缘 */
+.react-flow__handle-left,
+div .react-flow__handle-left {
+  left: -16px !important;
+  margin-left: 0 !important;
+}
+.react-flow__handle-right,
+div .react-flow__handle-right {
+  right: -16px !important;
+  margin-right: 0 !important;
+}
+
+/* 扩大交互热区（伪元素 36px 透明圆盖在断点上）
+   ReactFlow 自带 CSS 给 .react-flow__handle 设 pointer-events:none，
+   必须用 !important + 通配恢复，否则所有断点都不可交互 */
+.react-flow__handle::before,
+div .react-flow__handle::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 36px;
+  height: 36px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  cursor: crosshair;
+  z-index: -1;
+  background: transparent;
+  pointer-events: auto !important;
+}
+
+/* 显式恢复交互能力（覆盖 ReactFlow 自带的 pointer-events:none） */
+.react-flow__handle,
+div .react-flow__handle {
+  pointer-events: auto !important;
+}
+
+/* 悬停放大 + 发光 */
+.react-flow__handle:hover,
+.react-flow__handle:active {
+  transform: scale(1.5) !important;
+  box-shadow: 0 0 14px 4px var(--port-color, #8b949e) !important;
+}
+
+/* 连线中：目标断点呼吸放大，提示可放置 */
+body:has(.react-flow__handle:active) .react-flow__handle {
+  transform: scale(1.2);
+}
+body:has(.react-flow__handle:active) .react-flow__handle:hover {
+  transform: scale(1.7) !important;
+  box-shadow: 0 0 18px 6px var(--port-color, #8b949e) !important;
+}
+
+/* 画布背景 */
+.react-flow__pane {
+  background: #0d1117 !important;
+  cursor: grab !important;
+}
+
+.react-flow__pane.dragging {
+  cursor: grabbing !important;
+}
+
+/* 控制按钮 */
+.react-flow__controls {
+  background: #161b22 !important;
+  border: 1px solid #30363d !important;
+  border-radius: 8px !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4) !important;
+}
+
+.react-flow__controls button {
+  background: #21262d !important;
+  border: none !important;
+  color: #8b949e !important;
+}
+
+.react-flow__controls button:hover {
+  background: #30363d !important;
+  color: #e6edf3 !important;
+}
+
+/* 最小图 */
+.react-flow__minimap {
+  background: #161b22 !important;
+  border: 1px solid #30363d !important;
+  border-radius: 8px !important;
+}
+
+/* 背景 */
+.react-flow__background {
+  background: #0d1117 !important;
+}
+
+/* 滚动条 */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0d1117;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #30363d;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #484f58;
+}

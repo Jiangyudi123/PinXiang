@@ -1,0 +1,13 @@
+{
+  "name": "pinxiang-desktop",
+  "version": "0.9.0",
+  "private": true,
+  "description": "品相 · 桌面外壳（Electron）：启动本地服务并加载界面",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^32.0.0"
+  }
+}

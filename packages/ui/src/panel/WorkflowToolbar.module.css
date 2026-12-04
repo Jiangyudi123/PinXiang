@@ -1,0 +1,133 @@
+/* ComfyUI 风格工作流工具栏 */
+
+.toolbar {
+  height: 44px;
+  background: #161b22;
+  border-bottom: 1px solid #30363d;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  gap: 12px;
+  z-index: 100;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 14px;
+  color: #e6edf3;
+  flex-shrink: 0;
+}
+
+.logo {
+  font-size: 16px;
+}
+
+.title {
+  letter-spacing: 0.3px;
+}
+
+.separator {
+  width: 1px;
+  height: 24px;
+  background: #30363d;
+}
+
+/* 工作流名称 */
+.workflowName {
+  background: #0d1117;
+  border: 1px solid #30363d;
+  border-radius: 6px;
+  padding: 4px 10px;
+  color: #e6edf3;
+  font-size: 12px;
+  width: 160px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.workflowName:focus {
+  border-color: #58a6ff;
+}
+
+/* 按钮组 */
+.group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn {
+  background: #21262d;
+  border: 1px solid #30363d;
+  border-radius: 6px;
+  color: #c9d1d9;
+  padding: 6px 12px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.15s;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.btn:hover {
+  background: #30363d;
+  border-color: #484f58;
+  color: #e6edf3;
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+/* Queue 按钮 */
+.queueBtn {
+  background: transparent;
+  border-color: #30363d;
+}
+
+.queueBtn:hover {
+  background: #1f6feb22;
+  border-color: #3b82f6;
+  color: #58a6ff;
+}
+
+/* 运行按钮 - 主按钮 */
+.runBtn {
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  border: none;
+  color: #fff;
+  font-weight: 600;
+  padding: 8px 20px;
+  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.4);
+}
+
+.runBtn:hover {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.5);
+}
+
+.runBtn.running {
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  box-shadow: 0 2px 8px rgba(239, 68, 68, 0.4);
+  animation: pulse-running 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse-running {
+  0%, 100% { box-shadow: 0 2px 8px rgba(239, 68, 68, 0.4); }
+  50% { box-shadow: 0 4px 16px rgba(239, 68, 68, 0.6); }
+}
+
+/* 居中运行控制区 */
+.runControls {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

@@ -422,7 +422,7 @@ async function main() {
       } else {
 
         // Fastify-compatible static file serving
-        const indexPath = path.resolve(__dirname, "../ui/dist/index.html");
+        const indexPath = path.join(UI_DIST_DIR, "index.html");
         if (fs.existsSync(indexPath)) {
           reply.send(fs.createReadStream(indexPath));
         } else {

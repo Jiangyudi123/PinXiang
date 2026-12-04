@@ -1,0 +1,261 @@
+// 完整类型声明文件 - 解决 @ai-workflow/core 缺少类型定义的问题
+declare module '@ai-workflow/core' {
+  // ===== 数据类型 =====
+  export enum DataType {
+    TEXT = 'text',
+    NUMBER = 'number',
+    BOOLEAN = 'boolean',
+    IMAGE = 'image',
+    VIDEO = 'video',
+    AUDIO = 'audio',
+    JSON = 'json',
+    PROMPT = 'prompt',
+    PARAMS = 'params',
+    MODEL_CONFIG = 'model_config',
+    FILE = 'file',
+    TASK_ID = 'task_id',
+    RESULT = 'result',
+  }
+
+  export type MediaDataType = DataType.IMAGE | DataType.VIDEO | DataType.AUDIO;
+  export type StructuredDataType = DataType.JSON | DataType.PROMPT | DataType.PARAMS | DataType.MODEL_CONFIG;
+
+  export function isDataTypeCompatible(sourceType: DataType, targetType: DataType): boolean;
+  export function dataTypeLabel(type: DataType): string;
+
+  // ===== 节点定义 =====
+  export interface NodePort {
+    id: string;
+    name: string;
+    type: DataType;
+    optional?: boolean;
+    description?: string;
+  }
+
+  export interface NodeParamDefinition {
+    key: string;
+    label: string;
+    type: "string" | "number" | "boolean" | "select" | "textarea";
+    default?: string | number | boolean;
+    options?: Array<{ label: string; value: string | number }>;
+    placeholder?: string;
+    required?: boolean;
+    description?: string;
+  }
+
+  export interface NodeDefinition {
+    nodeId: string;
+    label: string;
+    category: string;
+    inputs: NodePort[];
+    outputs: NodePort[];
+    params: NodeParamDefinition[];
+    icon?: string;
+    description?: string;
+    version?: number;
+    minVersion?: number;
+    maxVersion?: number;
+    metadata?: Record<string, unknown>;
+    timeoutMs?: number;
+    maxRetries?: number;
+  }
+
+  // ===== 工作流类型 =====
+  export interface NodeInstance {
+    nodeId: string;
+    nodeType: string;
+    x: number;
+    y: number;
+    params: Record<string, unknown>;
+  }
+
+  export interface Connection {
+    id: string;
+    fromNodeId: string;
+    fromPortId: string;
+    toNodeId: string;
+    toPortId: string;
+  }
+
+  export interface Workflow {
+    id: string;
+    name: string;
+    description?: string;
+    version: number;
+    nodes: NodeInstance[];
+    connections: Connection[];
+    createdAt: number;
+    updatedAt: number;
+  }
+
+  export const CURRENT_SCHEMA_VERSION = 1;
+
+  // ===== 执行类型 =====
+  export enum ExecutionStatus {
+    RUNNING = 'running',
+    SUCCESS = 'success',
+    ERROR = 'error',
+    CANCELLED = 'cancelled',
+    PAUSED = 'paused',
+  }
+
+  export interface NodeResult {
+    nodeId: string;
+    result: unknown;
+    metadata?: Record<string, unknown>;
+    durationMs?: number;
+    error?: string;
+  }
+
+  export interface NodeExecutionState {
+    nodeId: string;
+    status: ExecutionStatus;
+    startTime?: number;
+    endTime?: number;
+    durationMs?: number;
+  }
+
+  export interface WorkflowExecutionState {
+    workflowId: string;
+    executionId: string;
+    status: ExecutionStatus;
+    progress: number;
+    nodeStates: Record<string, NodeExecutionState>;
+    nodeResults: Record<string, NodeResult>;
+    errorMessage?: string;
+    startedAt: number;
+    completedAt?: number;
+  }
+
+  // ===== 上下文类型 =====
+  export type MaterialEntry = {
+    id: string;
+    name: string;
+    url: string;
+    type: 'image' | 'video' | 'audio';
+  };
+
+  export type PromptEntry = {
+    id: string;
+    text: string;
+    type: 'positive' | 'negative';
+  };
+
+  export type ParamsSnapshot = Record<string, unknown>;
+
+  export type ModelSelection = {
+    providerId: string;
+    modelId: string;
+    apiKey?: string;
+    apiUrl?: string;
+  };
+
+  export type GenerationResult = {
+    success: boolean;
+    outputUrl?: string;
+    outputData?: unknown;
+    error?: string;
+  };
+
+  export type GenerationVersion = {
+    version: number;
+    result: GenerationResult;
+    createdAt: number;
+  };
+
+  export class WorkflowContext {
+    workflowId: string;
+    executionId: string;
+    nodeId: string;
+    params: Record<string, unknown>;
+    inputs: Record<string, unknown>;
+    outputs: Record<string, unknown>;
+    assets: Map<string, unknown>;
+    constructor(config: { workflowId: string; executionId: string; nodeId: string; params: Record<string, unknown> });
+  }
+
+  // ===== 事件类型 =====
+  export class WorkflowEvent {
+    type: string;
+    payload: WorkflowEventPayload;
+    timestamp: number;
+    constructor(type: string, payload: WorkflowEventPayload);
+  }
+
+  export interface WorkflowEventPayload {
+    workflowId: string;
+    executionId?: string;
+    nodeId?: string;
+    [key: string]: unknown;
+  }
+
+  export interface NodeEventPayload {
+    workflowId: string;
+    executionId: string;
+    nodeId: string;
+    event: string;
+    data: unknown;
+  }
+
+  // ===== 配置系统 =====
+  export class ConfigProvider {
+    static getInstance(): ConfigProvider;
+    get<T = unknown>(key: string, defaultValue?: T): T;
+    set(key: string, value: unknown): void;
+    getAll(): Record<string, unknown>;
+  }
+
+  // ===== 节点系统 =====
+  export interface NodeExecutionContext {
+    context: WorkflowContext;
+    logger: {
+      info: (msg: string) => void;
+      warn: (msg: string) => void;
+      error: (msg: string) => void;
+    };
+    emit: (event: WorkflowEvent) => void;
+  }
+
+  export abstract class BaseNode {
+    readonly definition: NodeDefinition;
+    constructor(definition: NodeDefinition);
+    abstract execute(ctx: NodeExecutionContext): Promise<unknown>;
+  }
+
+  export class NodeRegistry {
+    static getInstance(): NodeRegistry;
+    register(node: BaseNode): void;
+    get(nodeId: string): BaseNode | undefined;
+    getAll(): Map<string, BaseNode>;
+  }
+
+  // ===== 连接系统 =====
+  export class Connection {
+    static validate(fromType: DataType, toType: DataType): boolean;
+  }
+
+  // ===== 引擎系统 =====
+  export class WorkflowEngine {
+    static execute(workflow: Workflow, context?: Partial<NodeExecutionContext>): Promise<WorkflowExecutionState>;
+  }
+
+  // ===== 序列化 =====
+  export class WorkflowSerializer {
+    static serialize(workflow: Workflow): string;
+    static deserialize(json: string): Workflow;
+  }
+
+  // ===== 模型系统 =====
+  export interface ModelInfo {
+    modelId: string;
+    name: string;
+    provider: string;
+    type: 'image' | 'video' | 'audio' | 'text';
+    description?: string;
+  }
+
+  export interface ProviderInfo {
+    id: string;
+    name: string;
+  }
+}

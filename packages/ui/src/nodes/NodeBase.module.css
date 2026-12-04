@@ -1,0 +1,299 @@
+/* ComfyUI 风格节点样式 - 统一深色主题 */
+
+.node {
+  position: relative;
+  border-radius: 6px;
+  border: 1px solid #30363d;
+  background: #1a1a1a;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  transition: box-shadow 0.2s;
+  user-select: none;
+  min-width: 160px;
+  overflow: visible;
+}
+
+.node:hover {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+}
+
+.nodeSelected {
+  border-color: #58a6ff;
+  box-shadow: 0 0 0 2px rgba(88, 166, 255, 0.3), 0 4px 16px rgba(0, 0, 0, 0.6);
+}
+
+.output-node {
+  border-color: #238636 !important;
+}
+
+.output-node.nodeSelected {
+  border-color: #2ea043 !important;
+  box-shadow: 0 0 0 2px rgba(46, 160, 67, 0.3), 0 4px 16px rgba(0, 0, 0, 0.6) !important;
+}
+
+/* ============ 图像模型节点（蓝色系，与选中态视觉区分） ============ */
+.image-model-node {
+  border-color: #58a6ff;
+}
+.image-model-node.nodeSelected {
+  border-color: #818cf8;
+  box-shadow: 0 0 0 2px rgba(88, 166, 255, 0.35), 0 4px 16px rgba(0, 0, 0, 0.6);
+}
+
+/* ============ 视频模型节点（紫色系） ============ */
+.video-model-node {
+  border-color: #a371f7;
+}
+.video-model-node.nodeSelected {
+  border-color: #c297ff;
+  box-shadow: 0 0 0 2px rgba(163, 113, 247, 0.35), 0 4px 16px rgba(0, 0, 0, 0.6);
+}
+
+.nodeDragging {
+  opacity: 0.85;
+  cursor: grabbing;
+}
+
+/* 顶部栏 - ComfyUI 风格 */
+.nodeHeader {
+  display: flex;
+  align-items: center;
+  padding: 6px 10px;
+  gap: 6px;
+  border-bottom: 1px solid #2a2a2a;
+  cursor: move;
+  background: #252525;
+}
+
+.nodeTitle {
+  flex: 1;
+  font-size: 11px;
+  font-weight: 500;
+  color: #e6edf3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nodeActions {
+  display: flex;
+  gap: 4px;
+}
+
+.statusDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+/* 内容区域 */
+.nodeContent {
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+/* 参数行 */
+.paramRow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+}
+
+.paramName {
+  width: 45px;
+  flex-shrink: 0;
+  color: #8b949e;
+  font-size: 9px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.paramValue {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #30363d;
+  border-radius: 3px;
+  padding: 2px 4px;
+  background: #0d0d0d;
+  transition: border-color 0.15s;
+}
+
+.paramValue:focus-within {
+  border-color: #58a6ff;
+}
+
+.paramInput {
+  width: 100%;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #e6edf3;
+  font-size: 10px;
+  padding: 0;
+}
+
+.paramSelect {
+  width: 100%;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #e6edf3;
+  font-size: 10px;
+  padding: 0;
+  cursor: pointer;
+}
+
+.paramCheckbox {
+  width: 12px;
+  height: 12px;
+  cursor: pointer;
+}
+
+/* 高级参数折叠 */
+.advancedParams {
+  margin-top: 2px;
+  padding-top: 2px;
+  border-top: 1px solid #2a2a2a;
+}
+
+.collapseBtn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 9px;
+  padding: 1px 4px;
+  border-radius: 2px;
+  color: #8b949e;
+}
+
+.collapseBtn:hover {
+  background: #21262d;
+  color: #58a6ff;
+}
+
+/* 端口手柄 */
+/* 强制覆盖 ReactFlow 默认 .react-flow__handle 的 6px 尺寸约束 */
+/* 醒目断点：16px 实心圆 + 白描边 + 彩色外环 + 发光，凸出节点边缘 16px */
+.portHandle {
+  width: 16px !important;
+  height: 16px !important;
+  min-width: 16px !important;
+  min-height: 16px !important;
+  max-width: 16px !important;
+  max-height: 16px !important;
+  box-sizing: border-box !important;
+  border-radius: 50% !important;
+  border: 2.5px solid #ffffff !important;
+  background: var(--port-color, #8b949e) !important;
+  box-shadow:
+    0 0 0 3px var(--port-color, #8b949e),
+    0 0 12px 3px var(--port-color, #8b949e),
+    0 0 4px 1px rgba(0, 0, 0, 0.9) !important;
+  transition: transform 0.15s, box-shadow 0.15s !important;
+  z-index: 20 !important;
+  cursor: crosshair !important;
+}
+
+/* 端口名标签：多断点时标注每个断点接的是什么（颜色跟随断点） */
+.portLabel {
+  position: absolute;
+  font-size: 8px;
+  line-height: 10px;
+  font-family: ui-monospace, monospace;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 15;
+  text-shadow: 0 0 3px rgba(0, 0, 0, 0.9);
+}
+
+/* 扩大交互热区：伪元素 40px 透明层盖在断点上，鼠标更容易抓到 */
+.portHandle::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 40px;
+  height: 40px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  cursor: crosshair;
+  z-index: -1;
+}
+
+/* 让断点明显凸出节点边缘（ReactFlow 默认 left/right:-4px 不够醒目） */
+.react-flow__handle-left.portHandle {
+  left: -16px !important;
+  margin-left: 0 !important;
+}
+.react-flow__handle-right.portHandle {
+  right: -16px !important;
+}
+
+.portHandle:hover,
+.portHandle:active {
+  transform: scale(1.6) !important;
+  box-shadow:
+    0 0 0 3px var(--port-color, #8b949e),
+    0 0 18px 6px var(--port-color, #8b949e) !important;
+}
+
+/* 连线中：目标断点呼吸放大，提示可放置 */
+body:has(.react-flow__handle:active) .portHandle {
+  transform: scale(1.25);
+  animation: portPulse 1.2s ease-in-out infinite;
+}
+@keyframes portPulse {
+  0%, 100% { box-shadow: 0 0 0 3px var(--port-color, #8b949e), 0 0 10px 3px var(--port-color, #8b949e); }
+  50% { box-shadow: 0 0 0 5px var(--port-color, #8b949e), 0 0 20px 7px var(--port-color, #8b949e); }
+}
+body:has(.react-flow__handle:active) .portHandle:hover {
+  transform: scale(1.8) !important;
+  box-shadow:
+    0 0 0 5px var(--port-color, #8b949e),
+    0 0 22px 8px var(--port-color, #8b949e) !important;
+  animation: none;
+}
+
+/* === 关键修复：ReactFlow 节点外层 div 宽度塌缩导致断点被裁切/挤到节点外 === */
+/* .react-flow__node 本身没有 min-width，内容窄时塌成 65px，断点 rel_x=-2.5 被裁 */
+/* 强制节点外层 div 满足 min-width，让断点定位在正确的节点边缘 */
+:global(.react-flow__node) {
+  min-width: 160px !important;
+}
+
+/* 拖拽手柄 */
+.resizeHandle {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 8px;
+  height: 8px;
+  cursor: nwse-resize;
+  opacity: 0.3;
+  transition: opacity 0.15s;
+}
+
+.resizeHandle:hover {
+  opacity: 0.7;
+}
+
+.resizeHandle::after {
+  content: '';
+  position: absolute;
+  bottom: 1px;
+  right: 1px;
+  width: 4px;
+  height: 4px;
+  border-right: 1px solid #fff;
+  border-bottom: 1px solid #fff;
+}

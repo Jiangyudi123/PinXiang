@@ -1,0 +1,41 @@
+{
+  "name": "pinxiang-ui",
+  "version": "0.9.0",
+  "private": true,
+  "type": "module",
+  "description": "品相 · 可视化工作流编辑器（React + ReactFlow）",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "pinxiang-core": "*",
+    "@types/dagre": "^0.7.54",
+    "@types/react": "18.3.1",
+    "@types/react-dom": "18.3.0",
+    "dagre": "^0.8.5",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "reactflow": "11.11.4"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^6.1.0",
+    "@testing-library/react": "^14.2.0",
+    "@vitejs/plugin-react": "^4.3.0",
+    "@vitest/coverage-v8": "^1.0.0",
+    "d3-dispatch": "^3.0.1",
+    "d3-drag": "^3.0.0",
+    "d3-interpolate": "^3.0.1",
+    "d3-selection": "^3.0.0",
+    "d3-transition": "^3.0.1",
+    "d3-zoom": "^3.0.0",
+    "jsdom": "^23.0.0",
+    "terser": "^5.51.2",
+    "typescript": "^5.7.0",
+    "vite": "^6.0.0",
+    "vitest": "^1.0.0"
+  }
+}
