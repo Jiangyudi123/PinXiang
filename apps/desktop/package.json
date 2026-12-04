@@ -2,12 +2,74 @@
   "name": "pinxiang-desktop",
   "version": "0.9.0",
   "private": true,
+  "productName": "品相",
   "description": "品相 · 桌面外壳（Electron）：启动本地服务并加载界面",
+  "author": "Pinxiang",
   "main": "main.js",
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "dist": "electron-builder --win nsis",
+    "dist:dir": "electron-builder --win dir"
+  },
+  "dependencies": {
+    "pinxiang-core": "*",
+    "fastify": "^5.0.0",
+    "@fastify/cors": "^10.0.0",
+    "@fastify/static": "^10.1.3",
+    "@fastify/websocket": "^11.0.0",
+    "@sinclair/typebox": "^0.34.52",
+    "dotenv": "^17.4.2",
+    "node-edge-tts": "^1.2.10"
   },
   "devDependencies": {
-    "electron": "^32.0.0"
+    "electron": "32.3.3",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.pinxiang.desktop",
+    "productName": "品相",
+    "executableName": "Pinxiang",
+    "copyright": "Copyright © 2026 Pinxiang",
+    "directories": {
+      "output": "../../release",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "package.json",
+      {
+        "from": "../../packages/core/dist",
+        "to": "packages/core/dist"
+      },
+      {
+        "from": "../../packages/server/dist",
+        "to": "packages/server/dist"
+      },
+      {
+        "from": "../../packages/ui/dist",
+        "to": "packages/ui/dist"
+      }
+    ],
+    "asar": true,
+    "asarUnpack": [
+      "packages/server/dist/**",
+      "packages/core/dist/**"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "品相",
+      "artifactName": "Pinxiang-Setup-${version}.${ext}"
+    },
+    "electronVersion": "32.3.3"
   }
 }

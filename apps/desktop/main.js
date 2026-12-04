@@ -32,12 +32,24 @@ function log(msg) {
 log('=== PINXIANG START ===');
 
 
+/**
+ * 解析「应用根目录」：
+ *   开发态  apps/desktop/main.js -> 上两级是仓库根
+ *   打包态  代码在 app.asar 内，服务端与引擎被 asarUnpack 到 app.asar.unpacked
+ *          （asar 里的路径不能直接给子进程用，必须走 unpacked 的真实路径）
+ */
+function resolveAppRoot() {
+  if (app.isPackaged) {
+    return path.join(process.resourcesPath, 'app.asar.unpacked');
+  }
+  return path.join(__dirname, '..', '..');
+}
+
 /** 优先用随程序附带的 node，找不到再退回系统里的 */
 function resolveNodeBin() {
   const candidates = [];
   if (process.resourcesPath) candidates.push(path.join(process.resourcesPath, 'node', 'node.exe'));
-  // 仓库结构：apps/desktop -> 上两级才是仓库根
-  candidates.push(path.join(__dirname, '..', '..', 'node', 'node.exe'));
+  candidates.push(path.join(resolveAppRoot(), '..', '..', 'node', 'node.exe'));
   for (const c of candidates) {
     if (fs.existsSync(c)) return { bin: c, bundled: true };
   }
@@ -61,11 +73,14 @@ async function waitForAPI(port, timeoutMs = 25000) {
 
 /** 在指定端口拉起后台服务，返回子进程（不保证启动成功） */
 function spawnApi(port) {
-  const apiDir = path.join(__dirname, '..', '..', 'packages', 'server');
+  const apiDir = path.join(resolveAppRoot(), 'packages', 'server');
   const serverJs = path.join(apiDir, 'dist', 'server.js');
 
   // 数据目录：必须传绝对路径（server.js 内部会相对 __dirname 解析相对路径，导致打开错误文件）
-  const dataDir = path.join(apiDir, 'data');
+  // 打包后程序装在 Program Files 下，安装目录不可写，数据必须落到用户目录
+  const dataDir = app.isPackaged
+    ? path.join(app.getPath('userData'), 'data')
+    : path.join(apiDir, 'data');
   const apiEnv = {
     ...process.env,
     PORT: String(port),
