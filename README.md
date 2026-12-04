@@ -184,7 +184,8 @@ console.log(engine.getExecutionOrder()); // ['c', 'out']
         └── src/stubs/        # 浏览器端 Node 模块替身
 ```
 
-更细的模块职责与一次执行的完整时序见 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)。
+更细的模块职责与一次执行的完整时序见 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)；
+本仓库从发行包里收录了哪些文件、排除了哪些以及为什么，见 [`docs/INCLUSION.md`](docs/INCLUSION.md)。
 
 ## 设计取舍
 
