@@ -150,7 +150,7 @@ src/
 - 需要 Node.js 22+，测试依赖实验性的类型剥离特性
 - 涉及真实模型的用例需自备 API Key，默认跳过
 - 只做执行内核，不含工作流编辑器界面与 HTTP 服务层
-- `ecommerce_chain_test.mjs` 是端到端链路脚本，非标准单测
+- `ecommerce_chain_test.mjs` 是端到端链路演示，需用 `PINXIANG_SAMPLE_IMAGE=<产品图路径> node ecommerce_chain_test.mjs` 提供一张素材图，未提供时自动跳过
 
 ## License
 

@@ -29,7 +29,7 @@ function ensureLocalMock() {
 }
 
 describe('电商一体化全链路（localmock）', () => {
-  test('9 节点 8 连线跑通，卖点/提示词真实落到各节点', async () => {
+  test('9 节点 8 连线跑通，卖点/提示词真实落到各节点', async (t) => {
     ensureLocalMock();
     const registry = NodeRegistry.getInstance();
     // 确保电商节点已注册（registerConstructor 幂等）
@@ -45,9 +45,12 @@ describe('电商一体化全链路（localmock）', () => {
       if (!registry.hasDefinition(id)) registry.registerConstructor(id, Ctor);
     }
 
-    // 用真实产品图路径
-    const imgPath = 'test-assets/sample.jpg';
-    assert.ok(fs.existsSync(imgPath), '产品图存在');
+    // 素材图由环境变量传入，仓库里不写本机路径、也不放产品原图
+    const imgPath = process.env.PINXIANG_SAMPLE_IMAGE ?? '';
+    if (!imgPath || !fs.existsSync(imgPath)) {
+      t.skip('未提供素材图，跳过该链路（用法：PINXIANG_SAMPLE_IMAGE=<产品图路径> node ecommerce_chain_test.mjs）');
+      return;
+    }
 
     const workflow = {
       id: 'wf-ecom-test',
