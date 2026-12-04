@@ -39,8 +39,8 @@ Start → 素材输入 → 卖点分层 → 提示词分配 → 批量出图 →
 需要 Node.js 22 或更高（用到 `--experimental-transform-types` 直接跑 TS 测试）。
 
 ```bash
-git clone https://github.com/Jiangyudi123/pinxiang-core.git
-cd pinxiang-core
+git clone https://github.com/Jiangyudi123/JYD.git
+cd JYD
 npm install
 npm run build     # tsc 编译到 dist/
 npm test          # 跑单元测试
