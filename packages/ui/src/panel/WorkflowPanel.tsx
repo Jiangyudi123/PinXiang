@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Icon } from "../components/Icon.tsx";
 
 interface WorkflowPanelProps {
   onAddNode: (type: string) => void;
@@ -183,7 +184,7 @@ export function WorkflowPanel({
                     left: 8,
                     color: "#6e7681",
                     fontSize: 11,
-                  }}>🔍</span>
+                  }}></span>
                   <input
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}

@@ -882,7 +882,7 @@ export default function App() {
   const { onEdgesChange } = useEdgesChange({ triggerCanvasActivity, setNodesWithHistory, setEdgesWithHistory, nodes, modelEdgeIdsRef, applyEdgeChanges });
   const { onDropNode, addNode, deleteSelectedNode, deleteSelectedNodes, duplicateSelectedNode } = useNodeActions({ setSelectedNodeId, setNodesWithHistory, setEdgesWithHistory, selectedNodeIds, selectedNodeId, nodes, createNode, clearSelection, clearNodeCredentials });
   // 导出工作流为JSON
-  const handleExportWorkflow = useCallback(() => {
+  const handleExportWorkflow = useCallback(async () => {
     const workflowData = {
       name: workflowName,
       version: "1.0",
@@ -902,11 +902,29 @@ export default function App() {
       })),
     };
 
-    const blob = new Blob([JSON.stringify(workflowData, null, 2)], { type: "application/json" });
+    const json = JSON.stringify(workflowData, null, 2);
+    const fileName = `${(workflowName || "workflow").replace(/\s+/g, "-")}-${Date.now()}.json`;
+    const api = (window as any)?.electronAPI;
+
+    // 桌面版：弹系统"另存为"，由用户决定存哪
+    if (api?.saveTextFile) {
+      const result = await api.saveTextFile({
+        title: "导出工作流",
+        defaultName: fileName,
+        content: json,
+        filters: [{ name: "工作流文件", extensions: ["json"] }],
+      });
+      if (result?.ok) toast.success("已保存到 " + result.path);
+      else if (!result?.canceled) toast.error("保存失败：" + (result?.error || "未知原因"));
+      return;
+    }
+
+    // 浏览器兜底（开发预览用）
+    const blob = new Blob([json], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${workflowName.replace(/\s+/g, "-")}-${Date.now()}.json`;
+    a.download = fileName;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);

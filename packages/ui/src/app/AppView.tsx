@@ -7,6 +7,7 @@
  * ------------------------------------------------------------------
  */
 import React from "react";
+import { Icon } from "../components/Icon.tsx";
 import { TitleBar } from "../components/TitleBar.tsx";
 import {
   ReactFlow,
@@ -266,7 +267,7 @@ export default function AppView(props: AppViewProps) {
               if (text) setShareInput(text.trim());
             }}
             onDragOver={(e) => { e.preventDefault(); }}
-            placeholder="🔗 粘贴商品链接或分享码…（Ctrl+V、拖入、手动输入都行）"
+            placeholder="粘贴商品链接或分享码…（Ctrl+V、拖入、手动输入都行）"
             style={{
               background: "#0d1117",
               border: "1px solid #30363d",
@@ -295,7 +296,7 @@ export default function AppView(props: AppViewProps) {
             }}
             title="用粘贴的链接直接开跑"
           >
-            {shareBusy ? "跑着呢…" : "🚀 粘链接运行"}
+            {shareBusy ? "跑着呢…" : <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Icon name="send" />粘链接运行</span>}
           </button>
           <button
             onClick={handleClearSellPointCache}
@@ -312,7 +313,7 @@ export default function AppView(props: AppViewProps) {
             }}
             title="清空卖点识别缓存（下次会重新识别，会慢一点）"
           >
-            {clearCacheFlash === "ok" ? "已清空" : clearCacheFlash === "err" ? "失败" : clearCacheBusy ? "清缓存中…" : "🗑 清缓存"}
+            {clearCacheFlash === "ok" ? "已清空" : clearCacheFlash === "err" ? "失败" : clearCacheBusy ? "清缓存中…" : <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Icon name="trash" />清缓存</span>}
           </button>
           <button
             onClick={handleRunWorkflow}
@@ -345,11 +346,11 @@ export default function AppView(props: AppViewProps) {
           >
             {isRunning ? (
               <>
-                <span style={{ animation: "spin 1s linear infinite" }}>⟳</span>
+                <span style={{ display: "inline-flex", animation: "spin 1s linear infinite" }}><Icon name="refresh" /></span>
                 执行中...
               </>
             ) : (
-              <>▶ 运行</>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Icon name="play" />运行</span>
             )}
           </button>
         </div>
@@ -370,7 +371,7 @@ export default function AppView(props: AppViewProps) {
             }}
             title="撤销 (Ctrl+Z)"
           >
-            ↩
+            <Icon name="undo" size={16} />
           </button>
           <button
             onClick={redo}
@@ -386,7 +387,7 @@ export default function AppView(props: AppViewProps) {
             }}
             title="重做 (Ctrl+Y)"
           >
-            ↪
+            <Icon name="redo" size={16} />
           </button>
           <div style={{ width: 1, height: 20, background: "#30363d", margin: "0 4px" }} />
           <button
@@ -402,10 +403,39 @@ export default function AppView(props: AppViewProps) {
             }}
             title="导出工作流"
           >
-            导出
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><Icon name="download" />导出</span>
           </button>
           <button
-            onClick={() => {
+            onClick={async () => {
+              const api = (window as any)?.electronAPI;
+              const applyImported = (text: string) => {
+                try {
+                  const data = JSON.parse(text);
+                  if (data.nodes && data.edges) {
+                    setNodesWithHistory(data.nodes);
+                    setEdgesWithHistory(data.edges);
+                    setWorkflowName(data.name || "导入的工作流");
+                    toast.success("工作流已导入");
+                  } else {
+                    toast.error("无效的工作流文件格式");
+                  }
+                } catch {
+                  toast.error("JSON解析失败");
+                }
+              };
+
+              // 桌面版：系统"打开文件"对话框
+              if (api?.openTextFile) {
+                const result = await api.openTextFile({
+                  title: "导入工作流",
+                  filters: [{ name: "工作流文件", extensions: ["json"] }],
+                });
+                if (result?.ok && typeof result.content === "string") applyImported(result.content);
+                else if (result && !result.canceled && result.error) toast.error("读取失败：" + result.error);
+                return;
+              }
+
+              // 浏览器兜底
               const input = document.createElement("input");
               input.type = "file";
               input.accept = ".json";
@@ -413,21 +443,7 @@ export default function AppView(props: AppViewProps) {
                 const file = (e.target as HTMLInputElement).files?.[0];
                 if (!file) return;
                 const reader = new FileReader();
-                reader.onload = (event) => {
-                  try {
-                    const data = JSON.parse(event.target?.result as string);
-                    if (data.nodes && data.edges) {
-                      setNodesWithHistory(data.nodes);
-                      setEdgesWithHistory(data.edges);
-                      setWorkflowName(data.name || "导入的工作流");
-                      toast.success("工作流已导入");
-                    } else {
-                      toast.error("无效的工作流文件格式");
-                    }
-                  } catch {
-                    toast.error("JSON解析失败");
-                  }
-                };
+                reader.onload = (event) => applyImported(String(event.target?.result || ""));
                 reader.readAsText(file);
               };
               input.click();
@@ -464,7 +480,7 @@ export default function AppView(props: AppViewProps) {
               }}
               title="主题商店 (Ctrl+M)"
             >
-              🎨 主题
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><Icon name="palette" />主题</span>
             </button>
             <button
               onClick={() => { setSettingsTab("general"); setShowSettings(true); }}
@@ -482,7 +498,7 @@ export default function AppView(props: AppViewProps) {
               }}
               title="设置"
             >
-              ⚙️ 设置
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><Icon name="settings" />设置</span>
             </button>
             <button
               onClick={() => { setSettingsTab("errors"); setShowSettings(true); }}
@@ -500,7 +516,7 @@ export default function AppView(props: AppViewProps) {
               }}
               title="报错参考（遇到 4xx/5xx 报错时查这里）"
             >
-              ❓ 报错参考
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><Icon name="help" />报错参考</span>
             </button>
           </div>
         </div>
@@ -1049,7 +1065,7 @@ export default function AppView(props: AppViewProps) {
           padding: '10px 14px', boxShadow: '0 8px 28px rgba(0,0,0,0.45)',
           color: '#e6edf3', fontSize: 13,
         }}>
-          <span style={{ fontSize: 18 }}>🔑</span>
+          <span style={{ display: "inline-flex", color: "#d29922" }}><Icon name="key" size={18} /></span>
           <span>还没配置 API Key，出图会失败。</span>
           <button
             onClick={() => { setSettingsTab('general'); setShowSettings(true); }}

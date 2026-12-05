@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Icon } from "./Icon.tsx";
 import { ExecutionLogPanel } from "./ExecutionLogPanel.tsx";
 import { ResultPreview } from "./ResultPreview.tsx";
 import { StatsPanel } from "./StatsPanel.tsx";
@@ -233,11 +234,11 @@ export function SidePanel({
         background: "#0d1117",
       }}>
         {[
-          { id: "stats", label: "统计", icon: "📊" },
-          { id: "results", label: "结果", icon: "🖼" },
-          { id: "logs", label: "日志", icon: "📝" },
-          { id: "queue", label: "队列", icon: "⏳" },
-          { id: "history", label: "历史", icon: "📅" },
+          { id: "stats", label: "统计", icon: "chart" },
+          { id: "results", label: "结果", icon: "image" },
+          { id: "logs", label: "日志", icon: "fileText" },
+          { id: "queue", label: "队列", icon: "clock" },
+          { id: "history", label: "历史", icon: "calendar" },
         ].map(tab => (
           <button
             key={tab.id}
@@ -258,7 +259,7 @@ export function SidePanel({
               transition: "all 0.15s",
             }}
           >
-            <span>{tab.icon}</span>
+            <span><Icon name={tab.icon as any} size={14} /></span>
             <span>{tab.label}</span>
           </button>
         ))}

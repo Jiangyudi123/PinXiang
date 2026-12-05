@@ -158,6 +158,14 @@ async function main() {
   for (const f of ["main.js", "preload.js"]) {
     fs.copyFileSync(path.join(ROOT, "apps", "desktop", f), path.join(APP, f));
   }
+  // 运行时要用 build/icon.ico：窗口图标 + 托盘图标都读它，漏了就只能用默认图标
+  const buildDir = path.join(ROOT, "apps", "desktop", "build");
+  if (fs.existsSync(buildDir)) {
+    copy(buildDir, path.join(APP, "build"));
+    console.log("    build/（图标资源）");
+  } else {
+    console.warn("    警告：缺少 apps/desktop/build，托盘与窗口图标将使用默认值");
+  }
   fs.writeFileSync(
     path.join(APP, "package.json"),
     JSON.stringify({

@@ -1,6 +1,6 @@
 {
   "name": "pinxiang-server",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
   "description": "品相 · 工作流引擎的 HTTP/WebSocket 服务层：任务队列、执行记录、素材库",

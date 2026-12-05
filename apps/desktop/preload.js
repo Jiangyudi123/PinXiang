@@ -12,6 +12,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   openLogFolder: () => ipcRenderer.invoke('diag:openLogFolder'),
   copyDiagnostics: () => ipcRenderer.invoke('diag:copyInfo'),
   // 自绘标题栏用的窗口控制
+  // 原生文件对话框（另存为 / 打开）
+  saveTextFile: (options) => ipcRenderer.invoke('dialog:saveText', options),
+  openTextFile: (options) => ipcRenderer.invoke('dialog:openText', options),
   windowControls: {
     minimize: () => ipcRenderer.invoke('win:minimize'),
     toggleMaximize: () => ipcRenderer.invoke('win:toggleMaximize'),

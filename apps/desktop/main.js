@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, Menu, ipcMain, shell, clipboard } = require('electron');
+const { app, BrowserWindow, dialog, Menu, ipcMain, shell, clipboard, Tray, nativeImage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -259,12 +259,91 @@ function loadingHtml() {
 }
 
 /** 把默认的英文菜单（File/Edit/View）换成中文，客户看着才不像半成品 */
+/** 数据目录（与服务端保持同一套规则） */
+function dataDirPath() {
+  return app.isPackaged
+    ? path.join(app.getPath('userData'), 'data')
+    : path.join(__dirname, 'packages', 'server', 'data');
+}
+
+let tray = null;
+let isQuitting = false;
+
+function showMainWindow() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+}
+
+/** 托盘常驻：关窗口不等于退程序，这是桌面软件的常见做法 */
+function createTray() {
+  if (tray) return;
+  try {
+    const icoPath = path.join(__dirname, 'build', 'icon.ico');
+    let image = nativeImage.createFromPath(icoPath);
+    if (!image.isEmpty()) {
+      const size = image.getSize();
+      if (size.width > 32) image = image.resize({ width: 32, height: 32 });
+    }
+    tray = new Tray(image.isEmpty() ? icoPath : image);
+    tray.setToolTip('品相 · AI商品图生成器');
+    tray.setContextMenu(Menu.buildFromTemplate([
+      { label: '打开品相', click: () => showMainWindow() },
+      { label: '打开数据目录', click: () => { shell.openPath(dataDirPath()); } },
+      { type: 'separator' },
+      { label: '退出', click: () => { isQuitting = true; app.quit(); } },
+    ]));
+    tray.on('click', () => showMainWindow());
+    tray.on('double-click', () => showMainWindow());
+    log('Tray created');
+  } catch (e) {
+    log('Tray 创建失败: ' + (e && e.message));
+  }
+}
+
+/** 原生"另存为"：把文本写到你选的位置，不再走浏览器下载 */
+function registerFileDialogs() {
+  ipcMain.handle('dialog:saveText', async (event, options) => {
+    const win = BrowserWindow.fromWebContents(event.sender) || mainWindow;
+    const suggested = (options && options.defaultName) || 'workflow.json';
+    try {
+      const { canceled, filePath } = await dialog.showSaveDialog(win, {
+        title: (options && options.title) || '保存文件',
+        defaultPath: path.join(app.getPath('documents'), suggested),
+        filters: (options && options.filters) || [{ name: '工作流文件', extensions: ['json'] }],
+      });
+      if (canceled || !filePath) return { ok: false, canceled: true };
+      fs.writeFileSync(filePath, String((options && options.content) || ''), 'utf8');
+      return { ok: true, path: filePath };
+    } catch (e) {
+      return { ok: false, error: (e && e.message) || String(e) };
+    }
+  });
+
+  ipcMain.handle('dialog:openText', async (event, options) => {
+    const win = BrowserWindow.fromWebContents(event.sender) || mainWindow;
+    try {
+      const { canceled, filePaths } = await dialog.showOpenDialog(win, {
+        title: (options && options.title) || '打开文件',
+        properties: ['openFile'],
+        filters: (options && options.filters) || [{ name: '工作流文件', extensions: ['json'] }],
+      });
+      if (canceled || !filePaths || !filePaths.length) return { ok: false, canceled: true };
+      const content = fs.readFileSync(filePaths[0], 'utf8');
+      return { ok: true, path: filePaths[0], content };
+    } catch (e) {
+      return { ok: false, error: (e && e.message) || String(e) };
+    }
+  });
+}
+
 function buildMenu() {
   const template = [
     {
       label: '文件',
       submenu: [
-        { label: '退出', role: 'quit' },
+        { label: '退出', click: () => { isQuitting = true; app.quit(); } },
       ],
     },
     {
@@ -354,10 +433,14 @@ if (!gotSingleInstanceLock) {
   });
 }
 
+app.on('before-quit', () => { isQuitting = true; });
+
 app.whenReady().then(async () => {
   if (!gotSingleInstanceLock) return;
   log('App ready');
   buildMenu();
+  registerFileDialogs();
+  createTray();
   setupDiagnosticsIpc();
 
   try {
@@ -396,7 +479,22 @@ app.whenReady().then(async () => {
 
     mainWindow.on('resize', scheduleSaveWindowState);
     mainWindow.on('move', scheduleSaveWindowState);
-    mainWindow.on('close', saveWindowState);
+    mainWindow.on('close', (event) => {
+      saveWindowState();
+      // 点关闭只收进托盘，真正退出走托盘菜单或"文件 → 退出"
+      if (!isQuitting) {
+        event.preventDefault();
+        mainWindow.hide();
+        if (tray) {
+          try {
+            tray.displayBalloon({
+              title: '品相仍在后台运行',
+              content: '窗口已收进托盘，点击托盘图标可重新打开；退出请用托盘菜单。',
+            });
+          } catch { /* 不支持气泡的系统忽略 */ }
+        }
+      }
+    });
 
     // 自绘标题栏：窗口按钮通过 IPC 控制
     ipcMain.handle('win:minimize', () => { mainWindow && mainWindow.minimize(); });
