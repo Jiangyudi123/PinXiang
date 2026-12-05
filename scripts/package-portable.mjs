@@ -89,6 +89,42 @@ async function stampExe() {
   console.log("    已写入图标与版本信息");
 }
 
+const USAGE = `品相 · 电商视觉内容生产工具   v{VER}
+
+一、怎么开始
+   双击 Pinxiang.exe。首次启动需要 10~20 秒（后台服务在启动），
+   期间会显示一个加载页，不要因为没反应就重复双击。
+
+二、第一次打开可能遇到的两个提示
+   1) “Windows 已保护你的电脑”
+      点“更多信息” → “仍要运行”。程序未购买代码签名证书，属正常现象。
+   2) 防火墙询问是否允许网络访问
+      只允许“专用网络”即可。程序只在本机 127.0.0.1 上通信。
+
+三、模型 Key 在哪里填
+   右上角设置 → 填入对应厂商的 API Key。
+   不填也能画流程、存工作流，但出图/出视频会失败。
+
+四、数据存在哪里
+   %APPDATA%\\pinxiang\\data
+   工作流、素材、生成结果、数据库都在这里。
+   注意：删除程序文件夹不会删除这些数据。
+
+五、怎么彻底卸载
+   1) 删除本文件夹
+   2) 再手动删除 %APPDATA%\\pinxiang
+
+六、目录结构
+   Pinxiang.exe                主程序
+   resources\\app               应用代码
+   resources\\node\\node.exe    随包运行的 Node 运行时（服务端需要）
+
+七、三条注意事项
+   - 不要只把 Pinxiang.exe 单独拷走：它必须和同级 resources 目录待在一起
+   - 不要同时开两份：程序已做单实例限制，第二次启动只会唤出已有窗口
+   - 不要让杀毒软件“清理” resources 目录，否则程序无法启动
+`;
+
 async function main() {
   // 不直接删除：改用重命名保留上一份，避免被系统删除保护拦截（删除大目录会超时）
   if (fs.existsSync(OUT)) {
@@ -158,6 +194,13 @@ async function main() {
     copy(pkgDir(name), path.join(APP_NM, ...name.split("/")), drop);
   }
   console.log(`    共 ${deps.size} 个依赖包`);
+
+  console.log("附加：使用说明");
+  fs.writeFileSync(
+    path.join(OUT, "使用说明.txt"),
+    "\ufeff" + USAGE.replace("{VER}", readJson(path.join(ROOT, "package.json")).version),
+    "utf8",
+  );
 
   let bytes = 0;
   const walk = (d) => {
