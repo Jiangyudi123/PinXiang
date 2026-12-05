@@ -203,28 +203,33 @@ console.log(engine.getExecutionOrder()); // ['c', 'out']
 
 ## 打包桌面版
 
-`apps/desktop` 已配好 electron-builder：产品名「品相」、可执行文件 `Pinxiang.exe`、开启 asar（源码不裸露）、
-依赖白名单（不带 `vite` / `esbuild` 这类构建工具）、NSIS 安装包（可选安装目录、建桌面快捷方式）。
+### 免安装版（可用）
 
 ```bash
-npm run build                                  # 先产出四层产物
-npm run dist:dir --workspace pinxiang-desktop  # 只出目录，快，用来快速验证
-npm run dist --workspace pinxiang-desktop      # 出安装包，产物在 release/
+npm run build
+npm run package:portable     # 产出 release/portable/Pinxiang/
 ```
 
-打包相关的代码适配已经完成：`main.js` 会区分运行态——开发态从仓库根取 `packages/server`，
-打包态从 `app.asar.unpacked` 取，并把数据目录放到 `%APPDATA%` 下（安装目录不可写）。
+产物是一个 360MB 的目录，双击 `Pinxiang.exe` 即可运行，不写注册表、不留残留，删掉目录就是卸载。
 
-> ⚠️ 现状：配置能被正确读取，但在 npm workspaces 布局下实际打包尚未跑通。
-> electron-builder 在执行前会重装生产依赖，这一步在 workspace 环境下失败，并连带清理掉自身的
-> `app-builder.exe`，最终报 `spawn ... ENOENT`。绕开方式有两种：改用 pnpm（对 workspace 支持更完整），
-> 或把 `apps/desktop` 从 workspaces 中摘出、单独初始化依赖后再打包。
+组装规则见 [`scripts/package-portable.mjs`](scripts/package-portable.mjs)：Electron 运行时 + 随包 Node 22
+（服务端用内置 `node:sqlite`，需要 22+）+ 三个 `dist` + 106 个生产依赖（按 package.json 依赖图算出闭包，
+不带 `vite`/`esbuild` 这类构建工具）。
+
+已实测（用包内自带的 node 直接跑服务端）：`/health` 返回 200（providers 14、models 30、sqlite 开启）、
+首页 HTML 200、静态资源 200、`/api/nodes` 返回节点清单。
+
+### 安装包（暂不可用）
+
+`apps/desktop/package.json` 里配了 electron-builder（NSIS 安装包、asar、桌面快捷方式），
+但在 npm workspaces 布局下它打包前会重装生产依赖，该步骤失败并清掉自身的 `app-builder.exe`，
+最终报 `spawn ... ENOENT`。绕开方式：改用 pnpm，或把 `apps/desktop` 从 workspaces 摘出后单独打包。
 
 ## 已知限制
 
 - 需要 Node.js 22+，测试依赖实验性的类型剥离特性
 - 涉及真实模型的用例需自备 API Key，默认跳过
-- 桌面打包配置已就位但未跑通（见「打包桌面版」一节），开发态 `npm start` 可正常使用
+- 免安装版可打包（`npm run package:portable`）；NSIS 安装包配置已就位但未跑通（见文末说明）
 - `packages/core/ecommerce_chain_test.mjs` 是端到端链路演示，需用 `PINXIANG_SAMPLE_IMAGE=<产品图路径>` 提供素材图，未提供时自动跳过
 
 ## License

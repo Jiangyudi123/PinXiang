@@ -40,7 +40,11 @@ log('=== PINXIANG START ===');
  */
 function resolveAppRoot() {
   if (app.isPackaged) {
-    return path.join(process.resourcesPath, 'app.asar.unpacked');
+    // asar 打包：解包目录优先
+    const unpacked = path.join(process.resourcesPath, 'app.asar.unpacked');
+    if (fs.existsSync(unpacked)) return unpacked;
+    // 免安装目录（resources/app 平铺）：直接指向它
+    return path.join(process.resourcesPath, 'app');
   }
   return path.join(__dirname, '..', '..');
 }

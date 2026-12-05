@@ -17,6 +17,7 @@
     "test:ui": "npm run test --workspace pinxiang-ui",
     "typecheck": "npm run typecheck --workspace pinxiang-core && npm run typecheck --workspace pinxiang-ui && npm run typecheck --workspace pinxiang-server",
     "start": "npm run start --workspace pinxiang-desktop",
-    "serve": "node packages/server/dist/server.js"
+    "serve": "node packages/server/dist/server.js",
+    "package:portable": "node scripts/package-portable.mjs"
   }
 }
