@@ -16,7 +16,10 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+
+const require = createRequire(import.meta.url);
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "release", "portable", "Pinxiang");
@@ -59,7 +62,34 @@ function collectDeps(roots) {
 
 const drop = (src) => !/([\\/])(test|tests|__tests__|\.bin)([\\/]|$)/.test(src) && !/\.(md|map)$/.test(src);
 
-function main() {
+/** 给 exe 写入图标与版本信息，去掉「Electron / GitHub, Inc.」的套壳痕迹 */
+async function stampExe() {
+  const exe = path.join(OUT, "Pinxiang.exe");
+  const ico = path.join(ROOT, "apps", "desktop", "build", "icon.ico");
+  const rootPkg = readJson(path.join(ROOT, "package.json"));
+  const ver = rootPkg.version;
+
+  if (!fs.existsSync(ico)) {
+    console.warn("  找不到 build/icon.ico，跳过图标");
+  }
+  const { rcedit } = require("rcedit");
+  await rcedit(exe, {
+    ...(fs.existsSync(ico) ? { icon: ico } : {}),
+    "file-version": `${ver}.0`,
+    "product-version": ver,
+    "version-string": {
+      CompanyName: "Pinxiang",
+      FileDescription: "品相 · 电商视觉内容生产工具",
+      ProductName: "品相",
+      LegalCopyright: `Copyright © 2026 Pinxiang`,
+      InternalName: "Pinxiang",
+      OriginalFilename: "Pinxiang.exe",
+    },
+  });
+  console.log("    已写入图标与版本信息");
+}
+
+async function main() {
   // 不直接删除：改用重命名保留上一份，避免被系统删除保护拦截（删除大目录会超时）
   if (fs.existsSync(OUT)) {
     const prev = `${OUT}.prev-${Date.now()}`;
@@ -79,6 +109,7 @@ function main() {
     copy(path.join(electronDist, item), path.join(OUT, item));
   }
   fs.renameSync(path.join(OUT, "electron.exe"), path.join(OUT, "Pinxiang.exe"));
+  await stampExe();
   const dflt = path.join(OUT, "resources", "default_app.asar");
   if (fs.existsSync(dflt)) fs.rmSync(dflt);
 
@@ -142,4 +173,4 @@ function main() {
   console.log("双击 Pinxiang.exe 运行；首次运行会在 %APPDATA% 下建数据目录。");
 }
 
-main();
+main().catch((e) => { console.error(e); process.exit(1); });

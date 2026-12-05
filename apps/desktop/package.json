@@ -12,18 +12,19 @@
     "dist:dir": "electron-builder --win dir"
   },
   "dependencies": {
-    "pinxiang-core": "*",
-    "fastify": "^5.0.0",
     "@fastify/cors": "^10.0.0",
     "@fastify/static": "^10.1.3",
     "@fastify/websocket": "^11.0.0",
     "@sinclair/typebox": "^0.34.52",
     "dotenv": "^17.4.2",
-    "node-edge-tts": "^1.2.10"
+    "fastify": "^5.0.0",
+    "node-edge-tts": "^1.2.10",
+    "pinxiang-core": "*"
   },
   "devDependencies": {
     "electron": "32.3.3",
-    "electron-builder": "^25.1.8"
+    "electron-builder": "^25.1.8",
+    "rcedit": "^5.0.2"
   },
   "build": {
     "appId": "com.pinxiang.desktop",
