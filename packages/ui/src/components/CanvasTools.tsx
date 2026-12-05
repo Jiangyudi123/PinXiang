@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useRef } from "react";
+import React, { useState, useCallback, useRef, useEffect } from "react";
 import { THEME } from "../theme/index.ts";
 
 interface Props {
@@ -27,6 +27,20 @@ export function CanvasTools({ reactFlowInstance }: Props) {
       setZoomPercent(Math.round(viewport.zoom * 100));
     }
   }, []);
+
+  // 初始的 fitView 和异步载入工作流都不会触发 onViewportChange，
+  // 导致百分比一直显示 100%（实际可能是 29%）。这里多次取样对齐。
+  useEffect(() => {
+    if (!reactFlowInstance) return;
+    const sync = () => {
+      try {
+        const vp = reactFlowInstance.getViewport?.();
+        if (vp && typeof vp.zoom === "number") setZoomPercent(Math.round(vp.zoom * 100));
+      } catch { /* 实例未就绪就算了 */ }
+    };
+    const timers = [50, 400, 900, 1600].map((ms) => window.setTimeout(sync, ms));
+    return () => timers.forEach((t) => window.clearTimeout(t));
+  }, [reactFlowInstance]);
 
   const handleFitView = useCallback(() => {
     if (reactFlowInstance) {

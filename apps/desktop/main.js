@@ -1,6 +1,15 @@
 const { app, BrowserWindow, dialog, Menu, ipcMain, shell, clipboard } = require('electron');
 const path = require('path');
 const fs = require('fs');
+
+// 固定用户数据目录：默认会跟随显示名（productName 为中文「品相」），
+// 于是数据落在 AppData\品相\ 下；显示名一旦调整，历史数据就"找不到"了。
+// 这里钉死成英文名，数据固定落在 %APPDATA%\pinxiang\data
+try {
+  app.setPath('userData', path.join(app.getPath('appData'), 'pinxiang'));
+} catch (e) {
+  console.warn('设置用户数据目录失败，沿用默认:', e && e.message);
+}
 const { spawn } = require('child_process');
 
 let mainWindow = null;

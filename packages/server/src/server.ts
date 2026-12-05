@@ -1,4 +1,5 @@
 import Fastify from "fastify";
+import { runStartupMaintenance } from "./maintenance.ts";
 
 import fastifyCors from "@fastify/cors";
 
@@ -559,7 +560,7 @@ async function main() {
 
   if (USE_SQLITE && sqliteDb) {
 
-    assetStorage = new SqliteAssetStorage(sqliteDb.rawDb!, STORAGE_DIR);
+    assetStorage = new SqliteAssetStorage(sqliteDb.rawDb!, ASSETS_DIR); // 素材归 assets，与 workflows 分开
 
     console.log(`[Server] SqliteAssetStorage enabled: ${ASSETS_DIR}`);
 
@@ -1772,6 +1773,12 @@ async function main() {
   });
 
   console.log("[Server] Server fully initialized and running");
+
+  // 后台自检：延迟 3 秒，不拖慢启动；失败也不影响服务
+  setTimeout(() => {
+    runStartupMaintenance({ dbPath: DB_PATH, storageDir: STORAGE_DIR, assetsDir: ASSETS_DIR })
+      .catch((e) => console.warn("[Maintenance] 跳过：", e?.message ?? e));
+  }, 3000).unref();
 
 }
 main();

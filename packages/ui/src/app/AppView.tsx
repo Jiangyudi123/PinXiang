@@ -1073,7 +1073,10 @@ export default function AppView(props: AppViewProps) {
             去填 Key
           </button>
           <button
-            onClick={() => setKeyHint((s) => ({ ...s, dismissed: true }))}
+            onClick={() => {
+              try { localStorage.setItem("pinxiang-keyhint-dismissed", "1"); } catch {}
+              setKeyHint((s) => ({ ...s, dismissed: true }));
+            }}
             style={{ background: 'none', border: 'none', color: '#8b949e', cursor: 'pointer', fontSize: 16 }}
             title="稍后再说"
           >

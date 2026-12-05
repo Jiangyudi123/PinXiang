@@ -198,7 +198,14 @@ export class SqliteAssetStorage implements IAssetStorage {
     // 情况一：相对路径（新格式）
     if (!path.isAbsolute(stored)) {
       const p = path.join(this.storageDir, stored);
-      return fs.existsSync(p) ? p : fallback;
+      if (fs.existsSync(p)) return p;
+      // 兜底：历史上素材存在 STORAGE_DIR 下，迁移没跑成时仍要能读到
+      const legacyDir = process.env.STORAGE_DIR;
+      if (legacyDir) {
+        const legacyPath = path.join(legacyDir, stored);
+        if (fs.existsSync(legacyPath)) return legacyPath;
+      }
+      return fallback;
     }
 
     // 情况二：绝对路径且文件还在（老格式，仍然可用）

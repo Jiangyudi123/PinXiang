@@ -462,7 +462,12 @@ export default function App() {
   // P2: 额度预警弹窗
   const [quotaWarning, setQuotaWarning] = useState<{ providers: any[], dismissed: boolean } | null>(null);
   // 启动时检查有没有配置过任何 API Key；一个都没有就提示去填（客户第一次打开最常见的就是这个）
-  const [keyHint, setKeyHint] = useState<{ needSetup: boolean; dismissed: boolean }>({ needSetup: false, dismissed: false });
+  // 顶部"没配 Key"提示：用户点过"稍后再说"就记住，别每次开软件都弹
+  const KEY_HINT_DISMISSED_KEY = "pinxiang-keyhint-dismissed";
+  const readKeyHintDismissed = () => {
+    try { return localStorage.getItem(KEY_HINT_DISMISSED_KEY) === "1"; } catch { return false; }
+  };
+  const [keyHint, setKeyHint] = useState<{ needSetup: boolean; dismissed: boolean }>(() => ({ needSetup: false, dismissed: readKeyHintDismissed() }));
   // 剪贴板用于复制粘贴
   const clipboardNodes = useRef<Node[]>([]);
   const clipboardEdges = useRef<Edge[]>([]);
@@ -505,7 +510,14 @@ export default function App() {
         const data = await res.json();
         const list: any[] = data?.configs || [];
         const anyKey = list.some((c) => c.hasKey);
-        if (alive) setKeyHint({ needSetup: !anyKey, dismissed: false });
+        if (!alive) return;
+        if (anyKey) {
+          // 配好了 Key 就清掉"已忽略"，下次真缺 Key 时还能提醒
+          try { localStorage.removeItem(KEY_HINT_DISMISSED_KEY); } catch {}
+          setKeyHint({ needSetup: false, dismissed: false });
+        } else {
+          setKeyHint({ needSetup: true, dismissed: readKeyHintDismissed() });
+        }
       } catch { /* 后端没起来就不提示 */ }
     })();
     return () => { alive = false; };
