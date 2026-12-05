@@ -187,6 +187,8 @@ console.log(engine.getExecutionOrder()); // ['c', 'out']
 更细的模块职责与一次执行的完整时序见 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)；
 本仓库从发行包里收录了哪些文件、排除了哪些以及为什么，见 [`docs/INCLUSION.md`](docs/INCLUSION.md)。
 
+测试与验收记录（自动化用例、功能验收、已知未覆盖项）见 [`docs/TEST-REPORT.md`](docs/TEST-REPORT.md)。
+
 ## 设计取舍
 
 **类型化端口 > 自由连线。** 早期版本任意两个端口都能连，错误要等执行到一半才暴露。现在每条连线在提交前校验类型兼容性，代价是灵活度，换来的是一眼能看出配错。
