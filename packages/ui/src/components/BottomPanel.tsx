@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { EmojiIcon } from "./Icon.tsx";
 import { ExecutionLogPanel } from "./ExecutionLogPanel.tsx";
 import { ResultPreview } from "./ResultPreview.tsx";
 import { QueuePanel } from "./QueuePanel.tsx";
@@ -127,7 +128,7 @@ export function BottomPanel({
                 color: activeTab === tab.id ? "#fff" : "#8b949e",
               }}
             >
-              <span>{tab.icon}</span>
+              <span><EmojiIcon name={tab.icon} size={13} /></span>
               <span>{tab.label}</span>
               {Number(tab.count) > 0 && (
                 <span style={styles.badge}>{tab.count}</span>

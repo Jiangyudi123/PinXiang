@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { Icon } from "./Icon.tsx";
 
 /**
  * 自绘标题栏
@@ -7,7 +8,7 @@ import React, { useEffect, useState } from "react";
  * 看着就是"网页装进窗口"。去掉系统标题栏后，身份、当前工作流、窗口按钮
  * 都收在这一条里，观感才像桌面软件。
  */
-export function TitleBar({ workflowName, onRename }: { workflowName?: string; onRename?: (name: string) => void }) {
+export function TitleBar({ workflowName, onRename, onHome }: { workflowName?: string; onRename?: (name: string) => void; onHome?: () => void }) {
   const controls = (window as any)?.electronAPI?.windowControls;
   const [maximized, setMaximized] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -49,11 +50,16 @@ export function TitleBar({ workflowName, onRename }: { workflowName?: string; on
       onDoubleClick={() => controls?.toggleMaximize?.()}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 8, paddingLeft: 12, minWidth: 0 }}>
-        <div style={{
-          width: 18, height: 18, borderRadius: 5, background: "#4f7cff",
-          display: "flex", alignItems: "center", justifyContent: "center",
-          fontSize: 11, fontWeight: 600, color: "#fff", flex: "0 0 18px",
-        }}>品</div>
+        <button
+          title="回到首页"
+          onClick={(e) => { e.stopPropagation(); onHome?.(); }}
+          onDoubleClick={(e) => e.stopPropagation()}
+          style={{
+            width: 18, height: 18, borderRadius: 5, background: "#4f7cff", border: "none",
+            display: "flex", alignItems: "center", justifyContent: "center",
+            fontSize: 11, fontWeight: 600, color: "#fff", flex: "0 0 18px", padding: 0,
+            cursor: "pointer", ...noDrag,
+          }}>品</button>
         <span style={{ fontSize: 13, fontWeight: 600, color: "#e6edf3", letterSpacing: 0.2 }}>品相</span>
         <span style={{ width: 1, height: 12, background: "#21262d", margin: "0 2px" }} />
         {editing ? (
@@ -91,6 +97,19 @@ export function TitleBar({ workflowName, onRename }: { workflowName?: string; on
       </div>
 
       <div style={{ flex: 1 }} />
+
+      {onHome && (
+        <button
+          title="首页（最近打开 / 模板）"
+          onClick={(e) => { e.stopPropagation(); onHome(); }}
+          onDoubleClick={(e) => e.stopPropagation()}
+          style={{ ...btnStyle(), width: 32, height: 24, marginRight: 6, borderRadius: 4 }}
+          onMouseEnter={(ev) => (ev.currentTarget.style.background = "rgba(255,255,255,0.08)")}
+          onMouseLeave={(ev) => (ev.currentTarget.style.background = "transparent")}
+        >
+          <Icon name="home" size={13} />
+        </button>
+      )}
 
       {controls && (
         <div style={{ display: "flex", height: "100%", ...noDrag }}>

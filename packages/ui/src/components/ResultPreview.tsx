@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useEffect, useRef } from "react";
+import { EmojiIcon } from "./Icon.tsx";
 import { DataType } from "pinxiang-core";
 import { THEME } from "../theme/index.ts";
 
@@ -117,7 +118,7 @@ export function ResultPreview({ nodeResults, nodeIdStates, executionId, onRegene
                 whiteSpace: 'nowrap',
               }}
             >
-              {zipStatus === 'loading' ? '打包中…' : zipStatus === 'done' ? '✅ 已下载' : zipStatus === 'error' ? '❌ 失败' : '📦 打包下载'}
+              {zipStatus === 'loading' ? '打包中…' : zipStatus === 'done' ? '已下载' : zipStatus === 'error' ? '❌ 失败' : '📦 打包下载'}
             </button>
           )}
           {zipStatus === 'error' && zipError && (
@@ -172,7 +173,7 @@ function ResultItem({ result, onRegenerate }: { result: ResultItem; onRegenerate
         <div style={styles.imageWrapper} ref={imgRef}>
           {!isVisible || (!loaded && !error) ? (
             <div style={styles.imagePlaceholder}>
-              <span style={{ fontSize: 24 }}>🖼</span>
+              <EmojiIcon name="🖼" size={24} />
               <div style={{ fontSize: 9, color: THEME.color.textSecondary }}>加载中...</div>
             </div>
           ) : error ? (

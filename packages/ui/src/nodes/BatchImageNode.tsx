@@ -1,4 +1,5 @@
 import React, { memo, useState } from 'react';
+import { EmojiIcon } from "../components/Icon.tsx";
 import { NodeProps } from 'reactflow';
 import NodeBase, { nodeStyles } from './NodeBase';
 import ModelPicker from './ModelPicker';
@@ -116,7 +117,7 @@ const BatchImageNode: React.FC<NodeProps> = memo((props) => {
               onClick={(e) => { e.stopPropagation(); setConsOpen(!consOpen); }}
               style={{ cursor: 'pointer', userSelect: 'none', fontSize: 9, color: '#d29922', display: 'flex', justifyContent: 'space-between', padding: '4px 0' }}
             >
-              <span>✅ 一致性质检（勾上=出图后 AI 逐张查产品漂移，跑偏自动重出；不勾=跳过）</span>
+              <span><EmojiIcon name="✅" size={12} /> 一致性质检（勾上=出图后 AI 逐张查产品漂移，跑偏自动重出；不勾=跳过）</span>
               <span>{consOpen ? '▲' : '▼'}</span>
             </div>
             {consOpen && (

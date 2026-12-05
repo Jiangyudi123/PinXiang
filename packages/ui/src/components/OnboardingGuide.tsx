@@ -1,18 +1,19 @@
 import React, { useState, useEffect } from "react";
 import { THEME } from "../theme/index.ts";
+import { Icon } from "./Icon.tsx";
 
 const ONBOARDING_STEPS = [
   {
     target: "settings-btn",
     title: "① 先填 API Key（只做一次）",
     desc: "点右侧「设置」→ 选一家服务商 → 粘贴 Key → 点「测试」，看到绿色就说明能用了。",
-    icon: "🔑",
+    icon: "key",
   },
   {
     target: "node-sidebar",
     title: "② 选一套模板，换成你的货",
     desc: "左侧「工作流」里已经备好白底主图 / 场景图 / 卖点图 / 模特图。点开一套，再双击「素材输入」上传你的商品照片。",
-    icon: "🖼️",
+    icon: "image",
   },
   {
     target: "workflow-toolbar",
@@ -24,7 +25,7 @@ const ONBOARDING_STEPS = [
     target: "result-panel",
     title: "④ 挑图、打包下载",
     desc: "结果会出现在「结果墙」，可以标记哪张能用，也能一键打包成压缩包带走。",
-    icon: "📦",
+    icon: "package",
   },
 ];
 
@@ -130,7 +131,7 @@ export function OnboardingGuide({ onComplete }: { onComplete?: () => void }) {
           </div>
 
           <div style={styles.stepContent}>
-            <div style={styles.stepIcon}>{step.icon}</div>
+            <div style={styles.stepIcon}><Icon name={(step.icon as any) || "help"} size={20} /></div>
             <div style={styles.stepText}>
               <h3 style={styles.stepTitle}>{step.title}</h3>
               <p style={styles.stepDesc}>{step.desc}</p>

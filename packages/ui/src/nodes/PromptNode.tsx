@@ -1,4 +1,5 @@
 import React, { memo, useState, useRef, useEffect } from 'react';
+import { EmojiIcon } from "../components/Icon.tsx";
 import { NodeProps } from 'reactflow';
 import NodeBase from './NodeBase';
 import ModelPicker from './ModelPicker';
@@ -164,7 +165,7 @@ const ProviderConfigCollapsible: React.FC<{
         }}
       >
         <span style={{ fontSize: '9px', color: '#8b949e' }}>
-          {providerApiKey ? '🔑 API 已配置' : '🔑 API 配置'}
+          {providerApiKey ? <><EmojiIcon name="🔑" size={10} /> API 已配置</> : <><EmojiIcon name="🔑" size={10} /> API 配置</>}
         </span>
         <span style={{ fontSize: '8px', color: '#484f58' }}>{expanded ? '▲' : '▼'}</span>
       </div>

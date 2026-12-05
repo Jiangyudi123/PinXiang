@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import { EmojiIcon } from "./Icon.tsx";
 import { toast } from "./ToastContainer.tsx";
 import { THEME } from '../theme/index.ts';
 import type { Node, Edge } from 'reactflow';
@@ -171,7 +172,7 @@ export function ExportPanel({ nodes, edges, workflowName, onClose, onExport }: P
       <div style={styles.container} onClick={e => e.stopPropagation()}>
         <div style={styles.header}>
           <div>
-            <h2 style={styles.title}>📤 导出工作流</h2>
+            <h2 style={styles.title}><EmojiIcon name="📤" size={16} /> 导出工作流</h2>
             <p style={styles.subtitle}>{workflowName}</p>
           </div>
           <button style={styles.closeBtn} onClick={onClose}>×</button>
@@ -190,7 +191,7 @@ export function ExportPanel({ nodes, edges, workflowName, onClose, onExport }: P
                 }}
                 onClick={() => setOptions({ ...options, format: fmt })}
               >
-                {fmt === 'png' ? '🖼' : fmt === 'svg' ? '📐' : '📄'} {fmt.toUpperCase()}
+                <EmojiIcon name={fmt === 'png' ? '🖼' : '📄'} size={13} /> {fmt.toUpperCase()}
               </button>
             ))}
           </div>

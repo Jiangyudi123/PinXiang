@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { EmojiIcon } from "./Icon.tsx";
 import { THEME } from "../theme/index.ts";
 
 interface NodePreview {
@@ -172,7 +173,7 @@ export function ContextMenu({ x, y, items, onClose }: ContextMenuProps) {
               (e.currentTarget as HTMLButtonElement).style.background = "transparent";
             }}
           >
-            {item.icon && <span style={styles.icon}>{item.icon}</span>}
+            {item.icon && <span style={styles.icon}><EmojiIcon name={item.icon} size={13} /></span>}
             <span style={styles.label}>{item.label}</span>
             {item.shortcut && <span style={styles.shortcut}>{item.shortcut}</span>}
           </button>

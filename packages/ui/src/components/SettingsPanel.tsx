@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { EmojiIcon } from "./Icon.tsx";
 import { THEME } from "../theme/index.ts";
 import { ErrorReferenceTable } from "./ErrorReferenceTable.tsx";
 import { providerOptions } from "pinxiang-core";
@@ -386,7 +387,7 @@ export function SettingsPanel({ onClose, activeTab: initialTab }: Props) {
                                             color: testState[p.id].ok ? THEME.color.success
                                                  : testState[p.id].untested ? THEME.color.warning
                                                  : THEME.color.error }}>
-                                {testState[p.id].ok ? "✅ " : testState[p.id].untested ? "⚠️ " : "❌ "}{testState[p.id].msg}
+                                {testState[p.id].ok ? <EmojiIcon name="✅" size={12} /> : testState[p.id].untested ? <EmojiIcon name="⚠" size={12} /> : <EmojiIcon name="❌" size={12} />}{" "}{testState[p.id].msg}
                               </div>
                             )}
                           </div>
@@ -519,23 +520,32 @@ const styles = {
     justifyContent: "center",
     zIndex: 1000,
   } as React.CSSProperties,
+  body: {
+    flex: "1 1 auto",
+    overflow: "auto",
+    padding: "16px 18px 20px",
+  } as React.CSSProperties,
   container: {
     background: THEME.bg.card,
     border: `1px solid ${THEME.border.default}`,
-    borderRadius: THEME.radius.xl,
-    padding: 24,
-    width: "auto",
-    minWidth: 480,
-    maxWidth: 680,
-    maxHeight: "80vh",
-    overflow: "auto",
-    boxShadow: THEME.shadow.lg,
+    borderRadius: 10,
+    padding: 0,
+    width: 760,
+    maxWidth: "92vw",
+    height: "min(720px, 88vh)",
+    display: "flex",
+    flexDirection: "column" as const,
+    overflow: "hidden",
+    boxShadow: "0 24px 64px rgba(0,0,0,0.55)",
   } as React.CSSProperties,
   header: {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 20,
+    padding: "12px 18px",
+    background: "#0d1117",
+    borderBottom: `1px solid ${THEME.border.default}`,
+    flex: "0 0 auto",
   } as React.CSSProperties,
   title: {
     fontSize: 18,
@@ -570,7 +580,10 @@ const styles = {
     color: THEME.color.accent,
   } as React.CSSProperties,
   content: {
-    minHeight: 200,
+    flex: "1 1 auto",
+    overflow: "auto",
+    padding: "16px 18px 22px",
+    minHeight: 0,
   } as React.CSSProperties,
   providerSection: {
     display: "flex",

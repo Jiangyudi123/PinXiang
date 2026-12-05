@@ -6,7 +6,8 @@
  * 这样改界面结构不用在两千多行里滚动，改业务逻辑也不容易碰坏 JSX。
  * ------------------------------------------------------------------
  */
-import React from "react";
+import React, { useCallback, useEffect, useState } from "react";
+import { WelcomeScreen } from "../components/WelcomeScreen.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { TitleBar } from "../components/TitleBar.tsx";
 import {
@@ -214,12 +215,86 @@ export interface AppViewProps {
 export default function AppView(props: AppViewProps) {
   const { addNode, applyTheme, clearCacheBusy, clearCacheFlash, collaborators, contextMenu, currentVersionId, execution, executionResults, executionStates, handleClearSellPointCache, handleContextMenu, handleExportWorkflow, handleLoadExecution, handleLoadWorkflow, handleRegenerate, handleRunFromShare, handleRunWorkflow, isCanvasActive, isMobile, isRunning, keyHint, lastExecutionIdRef, onConnect, onDropNode, onEdgesChange, onHandleDoubleClick, onNodesChange, outputErrors, outputPending, outputPreviews, quotaWarning, reactFlowInstance, removeToast, selectedNode, setContextMenu, setKeyHint, setQuotaWarning, setReactFlowInstance, setSelectedNodeId, setSettingsTab, setShareInput, setShowExport, setShowSettings, setShowShortcuts, setShowTaskCenter, setShowThemeStore, setShowVersionHistory, setSidePanelCollapsed, setSidebarCollapsed, setVersions, setWorkflowName, settingsTab, shareBusy, shareInput, showExport, showSettings, showShortcuts, showTaskCenter, showThemeStore, showVersionHistory, sidePanelCollapsed, sidebarCollapsed, theme, toasts, triggerCanvasActivity, updateNodeParams, versions, workflowName, workflows, boxCurrent, boxSelectedNodeIds, boxStart, canRedo, canUndo, deleteGroup, edges, finishBoxSelect, groups, isBoxSelecting, nodes, redo, selectNode, selectedGroupId, selectedNodeIds, selectionBox, setEdgesWithHistory, setNodesWithHistory, startBoxSelect, toggleGroup, undo, updateBoxSelect } = props as any;
 
+  // 导入工作流：桌面版走系统"打开文件"，浏览器走文件选择框
+  const importWorkflowFromFile = useCallback(async () => {
+    const api = (window as any)?.electronAPI;
+    const applyImported = (text: string) => {
+      try {
+        const data = JSON.parse(text);
+        if (data.nodes && data.edges) {
+          setNodesWithHistory(data.nodes);
+          setEdgesWithHistory(data.edges);
+          setWorkflowName(data.name || "导入的工作流");
+          toast.success("工作流已导入");
+        } else {
+          toast.error("无效的工作流文件格式");
+        }
+      } catch {
+        toast.error("JSON解析失败");
+      }
+    };
+
+    if (api?.openTextFile) {
+      const result = await api.openTextFile({
+        title: "导入工作流",
+        filters: [{ name: "工作流文件", extensions: ["json"] }],
+      });
+      if (result?.ok && typeof result.content === "string") applyImported(result.content);
+      else if (result && !result.canceled && result.error) toast.error("读取失败：" + result.error);
+      return;
+    }
+
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = ".json";
+    input.onchange = (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (event) => applyImported(String(event.target?.result || ""));
+      reader.readAsText(file);
+    };
+    input.click();
+  }, [setNodesWithHistory, setEdgesWithHistory, setWorkflowName, toast]);
+
+  // ---- 首页（欢迎页）----
+  const [showWelcome, setShowWelcome] = useState(false);
+  const HOME_SEEN_KEY = "pinxiang:homeSeen";
+  const LAST_WF_KEY = "pinxiang:lastWorkflow";
+
+  useEffect(() => {
+    try {
+      const seen = localStorage.getItem(HOME_SEEN_KEY) === "1";
+      if (!seen || (workflows || []).length === 0) setShowWelcome(true);
+    } catch { /* 隐私模式忽略 */ }
+  }, [workflows]);
+
+  const openWorkflowFromHome = useCallback((id: string) => {
+    try { localStorage.setItem(LAST_WF_KEY, id); localStorage.setItem(HOME_SEEN_KEY, "1"); } catch {}
+    setShowWelcome(false);
+    handleLoadWorkflow(id);
+  }, [handleLoadWorkflow]);
+
+  const startBlankWorkflow = useCallback(() => {
+    try { localStorage.setItem(HOME_SEEN_KEY, "1"); } catch {}
+    setShowWelcome(false);
+    setNodesWithHistory([]);
+    setEdgesWithHistory([]);
+    setWorkflowName("未命名工作流");
+    toast.success("已新建空白工作流");
+  }, [setNodesWithHistory, setEdgesWithHistory, setWorkflowName, toast]);
+
+  const openFromHome = useCallback(() => {
+    setShowWelcome(false);
+    importWorkflowFromFile();
+  }, [importWorkflowFromFile]);
+
   return (
     <ProviderKeyManagerProvider>
     <NodeUpdateContext.Provider value={{ updateNodeParams }}>
     <ConnectDoubleClickContext.Provider value={onHandleDoubleClick}>
     <div style={{ display: "flex", flexDirection: "column", width: "100vw", height: "100vh", background: "#0d1117" }} onContextMenu={handleContextMenu}>
-      <TitleBar workflowName={workflowName} onRename={setWorkflowName} />
+      <TitleBar workflowName={workflowName} onRename={setWorkflowName} onHome={() => setShowWelcome(true)} />
       {/* Toolbar - ComfyUI 风格顶部栏 */}
       <div style={{
         height: 40,
@@ -406,48 +481,7 @@ export default function AppView(props: AppViewProps) {
             <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><Icon name="download" />导出</span>
           </button>
           <button
-            onClick={async () => {
-              const api = (window as any)?.electronAPI;
-              const applyImported = (text: string) => {
-                try {
-                  const data = JSON.parse(text);
-                  if (data.nodes && data.edges) {
-                    setNodesWithHistory(data.nodes);
-                    setEdgesWithHistory(data.edges);
-                    setWorkflowName(data.name || "导入的工作流");
-                    toast.success("工作流已导入");
-                  } else {
-                    toast.error("无效的工作流文件格式");
-                  }
-                } catch {
-                  toast.error("JSON解析失败");
-                }
-              };
-
-              // 桌面版：系统"打开文件"对话框
-              if (api?.openTextFile) {
-                const result = await api.openTextFile({
-                  title: "导入工作流",
-                  filters: [{ name: "工作流文件", extensions: ["json"] }],
-                });
-                if (result?.ok && typeof result.content === "string") applyImported(result.content);
-                else if (result && !result.canceled && result.error) toast.error("读取失败：" + result.error);
-                return;
-              }
-
-              // 浏览器兜底
-              const input = document.createElement("input");
-              input.type = "file";
-              input.accept = ".json";
-              input.onchange = (e) => {
-                const file = (e.target as HTMLInputElement).files?.[0];
-                if (!file) return;
-                const reader = new FileReader();
-                reader.onload = (event) => applyImported(String(event.target?.result || ""));
-                reader.readAsText(file);
-              };
-              input.click();
-            }}
+            onClick={importWorkflowFromFile}
             style={{
               background: "#21262d",
               border: "1px solid #30363d",
@@ -459,7 +493,7 @@ export default function AppView(props: AppViewProps) {
             }}
             title="导入工作流"
           >
-            导入
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><Icon name="upload" />导入</span>
           </button>
           <div style={{ width: 1, height: 20, background: "#30363d", margin: "0 4px" }} />
           <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
@@ -992,7 +1026,7 @@ export default function AppView(props: AppViewProps) {
 
       {/* Floating UI */}
       <ShortcutHint />
-      <OnboardingGuide />
+      {!showWelcome && <OnboardingGuide />}
       <CollaborationBadge collaborators={collaborators as any} />
       
       {/* FAB */}
@@ -1132,6 +1166,18 @@ export default function AppView(props: AppViewProps) {
           y={contextMenu.y}
           items={contextMenu.items}
           onClose={() => setContextMenu(null)}
+        />
+      )}
+
+      {showWelcome && (
+        <WelcomeScreen
+          workflows={workflows || []}
+          lastId={(() => { try { return localStorage.getItem("pinxiang:lastWorkflow"); } catch { return null; } })()}
+          version={(window as any)?.appVersion}
+          onOpen={openWorkflowFromHome}
+          onNew={startBlankWorkflow}
+          onImport={openFromHome}
+          onClose={() => { try { localStorage.setItem("pinxiang:homeSeen", "1"); } catch {} setShowWelcome(false); }}
         />
       )}
     </div>

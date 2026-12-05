@@ -1,4 +1,5 @@
 import React, { memo, useEffect, useState } from 'react';
+import { EmojiIcon } from "../components/Icon.tsx";
 import { NodeProps } from 'reactflow';
 import NodeBase, { nodeStyles } from './NodeBase';
 import ModelPicker from './ModelPicker';
@@ -192,7 +193,7 @@ const VideoModelNode: React.FC<NodeProps> = memo((props) => {
             }}
           >
             <span style={{ fontSize: '9px', color: '#8b949e' }}>
-              {apiKey ? '🔑 API 已配置' : '🔑 API 配置'}
+              {apiKey ? <><EmojiIcon name="🔑" size={10} /> API 已配置</> : <><EmojiIcon name="🔑" size={10} /> API 配置</>}
             </span>
             <span style={{ fontSize: '8px', color: '#484f58' }}>{apiExpanded ? '▲' : '▼'}</span>
           </div>

@@ -13,7 +13,8 @@ export type IconName =
   | "play" | "trash" | "send" | "undo" | "redo" | "download" | "upload"
   | "expand" | "palette" | "settings" | "help" | "refresh" | "key"
   | "chart" | "image" | "fileText" | "clock" | "calendar"
-  | "search" | "layers" | "workflow" | "panel" | "stop";
+  | "search" | "layers" | "workflow" | "panel" | "stop"
+  | "check" | "alert" | "close" | "folder" | "package" | "edit" | "video" | "home";
 
 const PATHS: Record<IconName, React.ReactNode> = {
   play: <path d="M5.5 3.5 L12 8 L5.5 12.5 Z" />,
@@ -158,6 +159,45 @@ const PATHS: Record<IconName, React.ReactNode> = {
       <path d="M10 3.2v9.6" />
     </>
   ),
+  home: (
+    <>
+      <path d="M2.6 7.4 L8 2.8 L13.4 7.4" />
+      <path d="M4.2 6.6v6.2h7.6V6.6" />
+    </>
+  ),
+  check: <path d="M3.2 8.4 L6.4 11.4 L12.8 4.8" />,
+  alert: (
+    <>
+      <path d="M8 2.8 L14 13 H2 Z" />
+      <path d="M8 6.6v3" />
+      <circle cx="8" cy="11.4" r=".55" fill="currentColor" stroke="none" />
+    </>
+  ),
+  close: <path d="M4 4 L12 12 M12 4 L4 12" />,
+  folder: (
+    <>
+      <path d="M2.4 5.2a1 1 0 0 1 1-1h3l1.4 1.6h4.8a1 1 0 0 1 1 1v6.4a1 1 0 0 1-1 1H3.4a1 1 0 0 1-1-1Z" />
+    </>
+  ),
+  package: (
+    <>
+      <path d="M8 2.6 L13.4 5.2v5.6L8 13.4 2.6 10.8V5.2Z" />
+      <path d="M2.6 5.2 L8 7.8 L13.4 5.2" />
+      <path d="M8 7.8v5.6" />
+    </>
+  ),
+  edit: (
+    <>
+      <path d="M10.6 2.8 L13.2 5.4 L6.2 12.4 L3 13 L3.6 9.8 Z" />
+      <path d="M9.4 4 L12 6.6" />
+    </>
+  ),
+  video: (
+    <>
+      <rect x="2.4" y="4.4" width="7.6" height="7.2" rx="1.2" />
+      <path d="M10 7.2 L13.4 5.4v5.2L10 8.8" />
+    </>
+  ),
 };
 
 export function Icon({ name, size = 15, style }: { name: IconName; size?: number; style?: React.CSSProperties }) {
@@ -177,4 +217,20 @@ export function Icon({ name, size = 15, style }: { name: IconName; size?: number
       {PATHS[name]}
     </svg>
   );
+}
+
+/** 把旧代码里遗留的 emoji 字符串映射成线性图标，避免逐个文件改写数据结构 */
+const EMOJI_MAP: Record<string, IconName> = {
+  "🗑": "trash", "📊": "chart", "🖼": "image", "🖼️": "image", "📝": "fileText",
+  "⏳": "clock", "📅": "calendar", "📋": "fileText", "⚙": "settings", "⚙️": "settings",
+  "📥": "download", "📤": "upload", "📦": "package", "🔑": "key",
+  "✅": "check", "⚠": "alert", "⚠️": "alert", "❌": "close", "✕": "close",
+  "📁": "folder", "📂": "folder", "🔍": "search", "✏": "edit", "✏️": "edit",
+  "🎬": "video", "▶": "play", "⛶": "expand", "🎨": "palette", "❓": "help",
+};
+
+export function EmojiIcon({ name, size = 14, style }: { name?: string; size?: number; style?: React.CSSProperties }) {
+  const icon = name ? EMOJI_MAP[name] : undefined;
+  if (!icon) return <span style={{ fontSize: size }}>{name ?? null}</span>;
+  return <Icon name={icon} size={size} style={style} />;
 }
