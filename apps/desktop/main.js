@@ -276,7 +276,28 @@ function setupDiagnosticsIpc() {
   });
 }
 
+/**
+ * 单实例锁：避免用户双击两次开出两个窗口、两套后台服务抢端口。
+ * 第二个实例拿到 false 后立刻退出，并把已有窗口唤到前面。
+ */
+const gotSingleInstanceLock = app.requestSingleInstanceLock();
+
+if (!gotSingleInstanceLock) {
+  log('Another instance is already running, quitting');
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    log('Second instance launched, focusing existing window');
+    if (mainWindow) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      if (!mainWindow.isVisible()) mainWindow.show();
+      mainWindow.focus();
+    }
+  });
+}
+
 app.whenReady().then(async () => {
+  if (!gotSingleInstanceLock) return;
   log('App ready');
   buildMenu();
   setupDiagnosticsIpc();
