@@ -22,6 +22,60 @@ const PORT_TRIES = 12;
 
 const LOG_MAX_BYTES = 5 * 1024 * 1024; // 单个日志最多 5MB，超了就滚一份备份
 
+process.env.PINXIANG_VERSION = app.getVersion();
+
+// ---------------- 窗口尺寸 / 位置记忆 ----------------
+// 关掉再开还是你上次的位置和大小，这是"软件"和"网页"最直观的区别之一。
+function windowStateFile() {
+  return path.join(app.getPath('userData'), 'window-state.json');
+}
+
+function loadWindowState() {
+  const fallback = { width: 1400, height: 900 };
+  try {
+    const saved = JSON.parse(fs.readFileSync(windowStateFile(), 'utf8'));
+    if (!saved || !Number.isFinite(saved.width) || !Number.isFinite(saved.height)) return fallback;
+    // 校验位置是否还落在某块屏幕上（换过显示器后不能跑到看不见的地方）
+    let visible = false;
+    try {
+      const { screen } = require('electron');
+      visible = screen.getAllDisplays().some((d) => {
+        const b = d.workArea;
+        return saved.x >= b.x - 120 && saved.y >= b.y - 60
+          && saved.x < b.x + b.width - 200 && saved.y < b.y + b.height - 160;
+      });
+    } catch { /* 取不到屏幕信息就不校位置 */ }
+    return {
+      width: Math.max(saved.width, 1024),
+      height: Math.max(saved.height, 700),
+      x: visible ? saved.x : undefined,
+      y: visible ? saved.y : undefined,
+      maximized: !!saved.maximized,
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+let saveStateTimer = null;
+function saveWindowState() {
+  if (!mainWindow) return;
+  try {
+    const bounds = (mainWindow.isMaximized() || mainWindow.isFullScreen())
+      ? mainWindow.getNormalBounds()
+      : mainWindow.getBounds();
+    fs.writeFileSync(windowStateFile(), JSON.stringify({
+      ...bounds,
+      maximized: mainWindow.isMaximized(),
+    }));
+  } catch { /* 写不进去就下次再说 */ }
+}
+
+function scheduleSaveWindowState() {
+  clearTimeout(saveStateTimer);
+  saveStateTimer = setTimeout(saveWindowState, 500);
+}
+
 function log(msg) {
   try {
     const logFile = path.join(app.getPath('temp'), 'pinxiang_debug.log');
@@ -210,8 +264,6 @@ function buildMenu() {
     {
       label: '文件',
       submenu: [
-        { label: '刷新界面', role: 'reload' },
-        { type: 'separator' },
         { label: '退出', role: 'quit' },
       ],
     },
@@ -230,9 +282,6 @@ function buildMenu() {
     {
       label: '视图',
       submenu: [
-        { label: '实际大小', role: 'resetZoom' },
-        { label: '放大', role: 'zoomIn' },
-        { label: '缩小', role: 'zoomOut' },
         { type: 'separator' },
         { label: '全屏', role: 'togglefullscreen' },
         { label: '开发者工具', role: 'toggleDevTools' },
@@ -315,14 +364,20 @@ app.whenReady().then(async () => {
     const iconPath = path.join(__dirname, 'build', 'icon.ico');
     const hasIcon = fs.existsSync(iconPath);
 
+    const winState = loadWindowState();
+
     mainWindow = new BrowserWindow({
-      width: 1400,
-      height: 900,
+      ...winState,
       minWidth: 1024,
-      minHeight: 768,
+      minHeight: 700,
       title: '品相 · AI商品图生成器',
       icon: hasIcon ? iconPath : undefined,
-      backgroundColor: '#141726',
+      backgroundColor: '#0d1117',
+      // 去掉系统标题栏，由界面自己画一条——这是"像软件"的关键一步
+      frame: false,
+      titleBarStyle: 'hidden',
+      roundedCorners: true,
+      trafficLightPosition: undefined,
       webPreferences: {
         nodeIntegration: false,
         contextIsolation: true,
@@ -333,9 +388,57 @@ app.whenReady().then(async () => {
 
     mainWindow.once('ready-to-show', () => {
       log('Ready to show, focusing window');
+      if (winState.maximized) mainWindow.maximize();
       mainWindow.show();
       mainWindow.focus();
       mainWindow.moveTop();
+    });
+
+    mainWindow.on('resize', scheduleSaveWindowState);
+    mainWindow.on('move', scheduleSaveWindowState);
+    mainWindow.on('close', saveWindowState);
+
+    // 自绘标题栏：窗口按钮通过 IPC 控制
+    ipcMain.handle('win:minimize', () => { mainWindow && mainWindow.minimize(); });
+    ipcMain.handle('win:toggleMaximize', () => {
+      if (!mainWindow) return false;
+      if (mainWindow.isMaximized()) mainWindow.unmaximize();
+      else mainWindow.maximize();
+      return mainWindow.isMaximized();
+    });
+    ipcMain.handle('win:close', () => { mainWindow && mainWindow.close(); });
+    ipcMain.handle('win:isMaximized', () => !!(mainWindow && mainWindow.isMaximized()));
+    const notifyMaximized = () => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('win:maximized-changed', mainWindow.isMaximized());
+      }
+    };
+    mainWindow.on('maximize', notifyMaximized);
+    mainWindow.on('unmaximize', notifyMaximized);
+
+    // 去掉浏览器行为：刷新、页面缩放、打印；外部链接交给系统浏览器
+    mainWindow.webContents.on('before-input-event', (event, input) => {
+      if (input.type !== 'keyDown') return;
+      const key = String(input.key || '').toLowerCase();
+      const ctrl = input.control || input.meta;
+      const blockReload = key === 'f5' || (ctrl && key === 'r');
+      const blockZoom = ctrl && (key === '=' || key === '+' || key === '-' || key === '0');
+      const blockPrint = ctrl && key === 'p';
+      const blockDevtools = ctrl && input.shift && key === 'i' && process.env.PINXIANG_DEVTOOLS !== '1';
+      if (blockReload || blockZoom || blockPrint || blockDevtools) event.preventDefault();
+    });
+
+    mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+      if (/^https?:\/\//i.test(url)) shell.openExternal(url);
+      return { action: 'deny' };
+    });
+
+    mainWindow.webContents.on('will-navigate', (event, url) => {
+      const local = url.startsWith('http://127.0.0.1:') || url.startsWith('data:');
+      if (!local) {
+        event.preventDefault();
+        if (/^https?:\/\//i.test(url)) shell.openExternal(url);
+      }
     });
 
     // 静默记录控制台错误（便于排查，不影响界面）

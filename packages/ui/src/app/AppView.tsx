@@ -7,6 +7,7 @@
  * ------------------------------------------------------------------
  */
 import React from "react";
+import { TitleBar } from "../components/TitleBar.tsx";
 import {
   ReactFlow,
   Background,
@@ -217,6 +218,7 @@ export default function AppView(props: AppViewProps) {
     <NodeUpdateContext.Provider value={{ updateNodeParams }}>
     <ConnectDoubleClickContext.Provider value={onHandleDoubleClick}>
     <div style={{ display: "flex", flexDirection: "column", width: "100vw", height: "100vh", background: "#0d1117" }} onContextMenu={handleContextMenu}>
+      <TitleBar workflowName={workflowName} onRename={setWorkflowName} />
       {/* Toolbar - ComfyUI 风格顶部栏 */}
       <div style={{
         height: 40,
@@ -228,23 +230,7 @@ export default function AppView(props: AppViewProps) {
         gap: 12,
         zIndex: 100,
       }}>
-        {/* 左侧：工作流名称 */}
-        <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 140 }}>
-          <input
-            value={workflowName}
-            onChange={(e) => setWorkflowName(e.target.value)}
-            style={{
-              background: "#0d1117",
-              border: "1px solid #30363d",
-              borderRadius: 4,
-              padding: "4px 8px",
-              color: "#e6edf3",
-              fontSize: 12,
-              outline: "none",
-              width: 120,
-            }}
-          />
-        </div>
+        {/* 工作流名称已移到标题栏，避免两处重复 */}
         
         {/* 中间：运行按钮 + 粘链接运行入口 */}
         <div style={{ flex: 1, display: "flex", justifyContent: "center", gap: 8, alignItems: "center" }}>

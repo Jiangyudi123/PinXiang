@@ -11,6 +11,18 @@ contextBridge.exposeInMainWorld('electronAPI', {
   openDialog: () => ipcRenderer.invoke('dialog:open'),
   openLogFolder: () => ipcRenderer.invoke('diag:openLogFolder'),
   copyDiagnostics: () => ipcRenderer.invoke('diag:copyInfo'),
+  // 自绘标题栏用的窗口控制
+  windowControls: {
+    minimize: () => ipcRenderer.invoke('win:minimize'),
+    toggleMaximize: () => ipcRenderer.invoke('win:toggleMaximize'),
+    close: () => ipcRenderer.invoke('win:close'),
+    isMaximized: () => ipcRenderer.invoke('win:isMaximized'),
+    onMaximizedChange: (cb) => {
+      const handler = (_e, value) => cb(value);
+      ipcRenderer.on('win:maximized-changed', handler);
+      return () => ipcRenderer.removeListener('win:maximized-changed', handler);
+    },
+  },
 });
 
-contextBridge.exposeInMainWorld('appVersion', '0.9.0');
+contextBridge.exposeInMainWorld('appVersion', process.env.PINXIANG_VERSION || '1.1.0');

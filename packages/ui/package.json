@@ -1,6 +1,6 @@
 {
   "name": "pinxiang-ui",
-  "version": "0.9.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "description": "品相 · 可视化工作流编辑器（React + ReactFlow）",

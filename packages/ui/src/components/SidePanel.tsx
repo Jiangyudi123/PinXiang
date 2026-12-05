@@ -114,7 +114,7 @@ export function SidePanel({
         style={{
           position: "fixed",
           right: 0,
-          top: 0,
+          top: 36, // 让开自绘标题栏
           bottom: 0,
           width: 48,
           background: "#161b22",
@@ -165,7 +165,7 @@ export function SidePanel({
     <div style={{
       position: "fixed",
       right: 0,
-      top: 0,
+      top: 36, // 让开自绘标题栏
       bottom: 0,
       width: 320,
       background: "#161b22",
