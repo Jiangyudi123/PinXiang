@@ -89,7 +89,7 @@ async function stampExe() {
   console.log("    已写入图标与版本信息");
 }
 
-const USAGE = `品相 · 电商视觉内容生产工具   v{VER}
+const USAGE = `品相 · 使用说明   v{VER}
 
 一、怎么开始
    双击 Pinxiang.exe。首次启动需要 10~20 秒（后台服务在启动），
@@ -197,7 +197,7 @@ async function main() {
 
   console.log("附加：使用说明");
   fs.writeFileSync(
-    path.join(OUT, "使用说明.txt"),
+    path.join(OUT, "README.txt"),
     "\ufeff" + USAGE.replace("{VER}", readJson(path.join(ROOT, "package.json")).version),
     "utf8",
   );
