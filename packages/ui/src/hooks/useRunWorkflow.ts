@@ -64,6 +64,15 @@ function estimateRun(nodes: any[]): { images: number; low: number; high: number;
       return;
     }
 
+    // 没有输出节点时不拦着，但要说清楚：跑完不会有汇总结果
+    const hasOutputSink = (nodes as any[]).some((n) => {
+      const t = String(n?.type || "");
+      return t === "output" || t === "result_wall" || t.endsWith("_output");
+    });
+    if (!hasOutputSink) {
+      toast.warning("这个流程没有「输出」或「结果墙」节点，跑完不会有汇总结果。已继续执行，方便你先验证中间步骤。");
+    }
+
     // 运行前让客户心里有数：这次出几张、大概花多少钱
     try {
       const est = estimateRun(nodes as any[]);
@@ -227,7 +236,26 @@ function estimateRun(nodes: any[]): { images: number; low: number; high: number;
           }
           return null;
         })();
-        if (!batchNid) return;
+        if (!batchNid) {
+          // 没有结果墙的流程（单图 / 纯文本）：直接从执行记录回填全部节点结果，
+          // 否则「结果」标签永远空白、图像节点也不显示预览。
+          if (finishedSuccess) {
+            const eid = (deps as any).lastExecutionIdRef?.current;
+            if (eid) {
+              fetch(`/api/executions/${eid}`)
+                .then((r) => (r.ok ? r.json() : null))
+                .then((rec) => {
+                  const nr = rec?.nodeResults;
+                  if (nr && typeof nr === "object") {
+                    // 实时槽位结果优先级更高，保留它们
+                    setExecutionResults((prev) => ({ ...nr, ...prev }));
+                  }
+                })
+                .catch(() => { /* 回填失败不影响主流程 */ });
+            }
+          }
+          return;
+        }
         // ── 失败时：清空结果墙、不显示旧图（用户要求"失败就清空"）──
         // 注入带 executionFailed=true 标记的空结果，ResultWallNode 读到此标记后
         // 显示"执行失败"占位，且 rawSlots/upstreamMeta 全走清空路径，不残留任何旧图

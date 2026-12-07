@@ -322,11 +322,29 @@ async function main() {
   console.log(`[Init] Registered ${nodeReg.listTypes().length} node types, ${ProviderRegistry.getInstance().list().length} providers, ${ModelRegistry.getInstance().listAll().length} models`);
 
   const fastify = Fastify({
-
     logger: { level: process.env.LOG_LEVEL ?? "info" },
-
     trustProxy: true,
+    // 默认 1MB 太小：素材图会以 base64 内嵌进工作流，稍大一点的商品图就存不下
+    bodyLimit: 64 * 1024 * 1024,
+  });
 
+  // 请求体超限时给出人话，而不是让连接被直接掐断
+  fastify.setErrorHandler((error: any, request: any, reply: any) => {
+    if (error?.code === "FST_ERR_CTP_BODY_TOO_LARGE" || reply.statusCode === 413) {
+      reply.code(413).send({
+        statusCode: 413,
+        error: "请求内容过大",
+        message: "内容超过 64MB 上限。图片请在画布内的素材节点重新选择（会自动压缩），或改用较小的文件。",
+      });
+      return;
+    }
+    const status = error?.statusCode && error.statusCode >= 400 ? error.statusCode : 500;
+    if (status >= 500) request?.log?.error?.(error);
+    reply.code(status).send({
+      statusCode: status,
+      error: error?.name || "Error",
+      message: error?.message || "服务器内部错误",
+    });
   });
 
 

@@ -300,6 +300,6 @@ export class ImageModelNode extends BaseNode {
         if (attempt < maxRetries) await new Promise((r) => setTimeout(r, 1000 * attempt));
       }
     }
-    throw new Error(`ImageModelNode: all retries failed, last error: ${lastError}`);
+    throw new Error(`出图失败（已重试 ${(this as any).__retryCount ?? 3} 次）。最后一次错误：${lastError}`);
   }
 }

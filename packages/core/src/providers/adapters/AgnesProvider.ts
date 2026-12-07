@@ -193,9 +193,10 @@ export class AgnesProvider implements IApiProvider {
       } else {
         // 无真实 API 配置（USE_REAL_AGNES_API=false 或无 AGNES_API_KEY）时不再返回模拟假数据，
         // 直接报错，避免"假成功"误导用户以为真实调用了所选模型。
+        // 面向用户的话术：不暴露环境变量名，直接告诉他们去哪里填
         const errMsg =
-          `agnes provider 未配置真实 API：请设置 AGNES_API_KEY 并将 USE_REAL_AGNES_API=true` +
-          `（或在 UI 节点内填写 API Key / Base URL 后重新运行），当前不会生成任何假数据`;
+          `未配置 Agnes 的 API Key，无法出图。` +
+          `请点右上角「设置」→ 通用 → 找到 Agnes AI → 填入 API Key 后重新运行（或在节点内填写 Key / Base URL）。`;
         this._log({
           providerId: this.providerId, modelId, modelType, prompt,
           durationMs: Date.now() - startTime, success: false, error: errMsg,
@@ -224,7 +225,7 @@ export class AgnesProvider implements IApiProvider {
     return {
       taskId,
       status: "failed",
-      error: "agnes provider 未配置真实 API，无法轮询任务状态（请设置 AGNES_API_KEY 并开启 USE_REAL_AGNES_API）",
+      error: "未配置 Agnes 的 API Key，无法查询任务状态。请到 设置 → 通用 填写后重试。",
     };
   }
 

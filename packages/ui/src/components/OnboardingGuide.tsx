@@ -42,6 +42,22 @@ export function OnboardingGuide({ onComplete }: { onComplete?: () => void }) {
     }
   }, []);
 
+  // 引导是全屏遮罩，会挡住所有点击；必须给一个退出键，否则用户会以为卡死
+  useEffect(() => {
+    if (!isVisible) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setIsVisible(false);
+        setHighlightPos(null);
+        localStorage.setItem("onboarding-seen", "1");
+        onComplete?.();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isVisible, onComplete]);
+
   // 高亮目标元素
   useEffect(() => {
     if (!isVisible) return;
@@ -146,6 +162,9 @@ export function OnboardingGuide({ onComplete }: { onComplete?: () => void }) {
           <button style={styles.btnNext} onClick={next}>
             {currentStep === ONBOARDING_STEPS.length - 1 ? "完成" : "下一步"}
           </button>
+          <button style={styles.btnSkip} onClick={close} title="按 Esc 也可以关闭">
+            跳过
+          </button>
         </div>
       </div>
     </>
@@ -161,6 +180,15 @@ const styles = {
     bottom: 0,
     background: "rgba(0,0,0,0.5)",
     zIndex: 9996,
+  } as React.CSSProperties,
+  btnSkip: {
+    background: "transparent",
+    border: "none",
+    color: "#8b949e",
+    fontSize: 12,
+    cursor: "pointer",
+    padding: "6px 8px",
+    textDecoration: "underline",
   } as React.CSSProperties,
   modal: {
     position: "fixed",

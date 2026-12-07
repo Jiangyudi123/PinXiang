@@ -168,7 +168,7 @@ export class AgnesImageNode extends BaseNode {
         throw new Error(result.error ?? 'API returned no result');
       } catch (err) { lastError = err instanceof Error ? err.message : String(err); if (attempt < maxRetries) await this._delay(1000 * attempt); }
     }
-    throw new Error('AgnesImageNode: all retries failed, last error: ' + lastError);
+    throw new Error('出图失败（已重试 ' + ((this as any).__retryCount ?? 3) + ' 次）。最后一次错误：' + lastError);
   }
 
   private async _pollImage(provider: IApiProvider, taskId: string, prompt: string, modelId: string, size: string, numImages: number, startTime: number, context: NodeExecutionContext, providerId: string): Promise<Map<string, NodeResult>> {

@@ -178,7 +178,7 @@ export class UniversalImageNode extends BaseNode {
         if (attempt < maxRetries) await this._delay(1000 * attempt);
       }
     }
-    throw new Error(`UniversalImageNode: all retries failed, last error: ${lastError}`);
+    throw new Error(`出图失败（已重试 ${(this as any).__retryCount ?? 3} 次）。最后一次错误：${lastError}`);
   }
 
   private async _poll(provider: IApiProvider, taskId: string, prompt: string, modelId: string, size: string, numImages: number, startTime: number, context: NodeExecutionContext): Promise<Map<string, NodeResult>> {

@@ -109,9 +109,7 @@ const MaterialInputNode: React.FC<NodeProps> = memo((props) => {
         e.preventDefault();
         const file = items[i].getAsFile();
         if (file) {
-          const reader = new FileReader();
-          reader.onload = (event) => {
-            const dataUrl = event.target?.result as string;
+          readImageAsDataUrl(file).then((dataUrl) => {
             setImageData(dataUrl);
             setNodes((nds) =>
               nds.map((n) =>
@@ -122,8 +120,7 @@ const MaterialInputNode: React.FC<NodeProps> = memo((props) => {
                   : n
               )
             );
-          };
-          reader.readAsDataURL(file);
+          }).catch(() => { /* 读失败就忽略，用户可以重选 */ });
         }
         break;
       }
@@ -134,9 +131,7 @@ const MaterialInputNode: React.FC<NodeProps> = memo((props) => {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const dataUrl = event.target?.result as string;
+      readImageAsDataUrl(file).then((dataUrl) => {
         setImageData(dataUrl);
         setNodes((nds) =>
           nds.map((n) =>
@@ -145,8 +140,7 @@ const MaterialInputNode: React.FC<NodeProps> = memo((props) => {
               : n
           )
         );
-      };
-      reader.readAsDataURL(file);
+      }).catch(() => { /* 读失败就忽略 */ });
     }
   };
 
@@ -338,5 +332,57 @@ const MaterialInputNode: React.FC<NodeProps> = memo((props) => {
 });
 
 MaterialInputNode.displayName = 'MaterialInputNode';
+
+
+/**
+ * 本地图片读成 dataURL 前先压一道。
+ * 原因：素材会以 base64 直接写进工作流参数，原图动辄 2-10MB，
+ * 既撑大数据库也容易撞服务端请求体上限。压到长边 1600、JPEG 0.85 后
+ * 电商主图通常只有 200-400KB，肉眼几乎看不出差别。
+ * 视频/非图片原样读出。
+ */
+const MAX_EDGE = 1600;
+const JPEG_QUALITY = 0.85;
+
+function readRawDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
+
+async function readImageAsDataUrl(file: File): Promise<string> {
+  if (!file.type.startsWith("image/")) return readRawDataUrl(file);
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error("图片解码失败"));
+      el.src = objectUrl;
+    });
+    const scale = Math.min(1, MAX_EDGE / Math.max(img.naturalWidth, img.naturalHeight));
+    // 不超大且本身不肥，就不重编码，避免无谓的画质损失
+    if (scale === 1 && file.size <= 400 * 1024) return await readRawDataUrl(file);
+
+    const w = Math.round(img.naturalWidth * scale);
+    const h = Math.round(img.naturalHeight * scale);
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return readRawDataUrl(file);
+    ctx.drawImage(img, 0, 0, w, h);
+    // PNG 可能带透明通道，保持 PNG；其余走 JPEG 换体积
+    const outType = file.type === "image/png" ? "image/png" : "image/jpeg";
+    return canvas.toDataURL(outType, outType === "image/jpeg" ? JPEG_QUALITY : undefined);
+  } catch {
+    return readRawDataUrl(file);
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
 
 export default MaterialInputNode;

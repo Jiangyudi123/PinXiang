@@ -29,9 +29,9 @@ export async function registerAssetRoutes(
         throw Object.assign(new Error("不支持的文件类型: " + mimeType), { statusCode: 400 });
       }
       // Security: Limit file size (100MB max)
-      const maxSize = 100 * 1024 * 1024;
+      const maxSize = 45 * 1024 * 1024;
       if (buffer && buffer.length > maxSize) {
-        throw Object.assign(new Error("文件大小不能超过 100MB"), { statusCode: 400 });
+        throw Object.assign(new Error("文件大小不能超过 45MB（受请求体 64MB 限制）"), { statusCode: 400 });
       }
       // Security: Sanitize filename
       const safeName = (name || 'upload').replace(/[^a-zA-Z0-9._-]/g, '_');
