@@ -9,6 +9,18 @@ Start → 素材输入 → 卖点分层 → 提示词分配 → 批量出图 →
                      ↑ 每个环节都是一个可替换的节点
 ```
 
+## 当前版本
+
+**1.5.0**（2026-12-08）· 标签 `v1.5.0`
+
+| 交付物 | 体积 | 说明 |
+|---|---|---|
+| `Pinxiang-Setup-1.5.0.exe` | 102 MB | NSIS 安装包，可选目录、建快捷方式、可卸载 |
+| `Pinxiang-1.5.0-win64-portable.zip` | 145 MB | 免安装版，解压即用 |
+
+1.5.0 是修复版：无 Key 全量测试发现的六个问题全部处理，清单见
+[`docs/releases/v1.5.0.md`](docs/releases/v1.5.0.md)。构建可复现，见「打包桌面版」。
+
 ## 仓库组成
 
 | 目录 | 内容 | 说明 |
@@ -221,17 +233,30 @@ npm run package:portable     # 产出 release/portable/Pinxiang/
 已实测（用包内自带的 node 直接跑服务端）：`/health` 返回 200（providers 14、models 30、sqlite 开启）、
 首页 HTML 200、静态资源 200、`/api/nodes` 返回节点清单。
 
-### 安装包（暂不可用）
+### 安装包（可用）
 
-`apps/desktop/package.json` 里配了 electron-builder（NSIS 安装包、asar、桌面快捷方式），
-但在 npm workspaces 布局下它打包前会重装生产依赖，该步骤失败并清掉自身的 `app-builder.exe`，
-最终报 `spawn ... ENOENT`。绕开方式：改用 pnpm，或把 `apps/desktop` 从 workspaces 摘出后单独打包。
+`apps/desktop/package.json` 里配了 electron-builder（NSIS、asar、快捷方式、可卸载）。
+npm workspaces 布局下，直接 `electron-builder` 会先重装生产依赖并失败（`spawn ... ENOENT`）。
+
+**绕开方式：先出免安装目录，再用 `--prepackaged` 直接喂给它**，跳过依赖重装：
+
+```bash
+npm run build
+npm run package:portable
+cd apps/desktop
+npx electron-builder --win nsis \
+  --prepackaged "../../release/portable/Pinxiang" \
+  --config.directories.output="<你的输出目录>"
+```
+
+已实测：产出约 102MB 的 `Pinxiang-Setup-x.y.z.exe`，静默安装到默认目录可正常启动，
+卸载干净（文件清零、注册表无残留、用户数据保留）。
 
 ## 已知限制
 
 - 需要 Node.js 22+，测试依赖实验性的类型剥离特性
 - 涉及真实模型的用例需自备 API Key，默认跳过
-- 免安装版可打包（`npm run package:portable`）；NSIS 安装包配置已就位但未跑通（见文末说明）
+- 免安装版与 NSIS 安装包均可打包（安装包需用 `--prepackaged`，见「打包桌面版」）
 - `packages/core/ecommerce_chain_test.mjs` 是端到端链路演示，需用 `PINXIANG_SAMPLE_IMAGE=<产品图路径>` 提供素材图，未提供时自动跳过
 
 ## License
