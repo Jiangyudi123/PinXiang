@@ -1,21 +1,25 @@
-MIT License
+版权所有 © 2026 Jiangyudi
+All Rights Reserved / 保留所有权利
 
-Copyright (c) 2026 Jiangyudi
+一、允许
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+1. 你可以阅读本仓库的源代码，用于学习与评估。
+2. 你可以从 Releases 页面下载官方发布的安装包，在自有设备上用于正常的业务经营。
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+二、禁止（未经权利人书面许可）
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+1. 复制、修改、翻译本软件的全部或部分代码；
+2. 再分发本软件或其衍生作品，含以本软件代码为基础的其他产品；
+3. 将本软件或其代码用于商业销售、出租、代运营服务；
+4. 移除或修改本软件中的版权声明与其他权利标识。
+
+三、说明
+
+1. 本软件按"现状"提供，不附带任何明示或默示的担保，
+   包括但不限于适销性与特定用途适用性的担保。
+2. 因使用本软件产生的任何直接或间接损失，权利人概不负责。
+3. 如需商业授权、二次开发或私有部署，请联系权利人洽谈。
+
+四、第三方组件
+
+本软件依赖的第三方开源组件各自遵循其原有许可证。

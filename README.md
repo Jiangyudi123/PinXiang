@@ -21,6 +21,16 @@ Start → 素材输入 → 卖点分层 → 提示词分配 → 批量出图 →
 1.5.0 是修复版：无 Key 全量测试发现的六个问题全部处理，清单见
 [`docs/releases/v1.5.0.md`](docs/releases/v1.5.0.md)。构建可复现，见「打包桌面版」。
 
+## 界面预览
+
+| 首页：继续上次 / 模板 / 新建 | 画布：节点式流程 |
+|---|---|
+| ![首页](docs/screenshots/01-home.png) | ![画布](docs/screenshots/02-canvas.png) |
+
+| 模板库：开箱即用的五套流程 | 设置：填一家服务商的 Key |
+|---|---|
+| ![模板库](docs/screenshots/03-templates.png) | ![设置](docs/screenshots/04-settings.png) |
+
 ## 仓库组成
 
 | 目录 | 内容 | 说明 |
@@ -260,4 +270,7 @@ npx electron-builder --win nsis \
 
 ## License
 
-[MIT](LICENSE)
+[保留所有权利](LICENSE)（All Rights Reserved）
+
+允许阅读源码用于学习与评估；禁止复制、修改、再分发或商业使用。
+如需商业授权、二次开发或私有部署，请与作者联系。
