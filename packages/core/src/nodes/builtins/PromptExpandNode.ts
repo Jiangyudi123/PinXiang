@@ -3,7 +3,7 @@ import { DataType } from '../../types/data-types.ts';
 import type { NodeResult } from '../../types/execution-types.ts';
 import type { NodeDefinition } from '../../types/workflow-types.ts';
 import type { NodeExecutionContext } from '../BaseNode.ts';
-import { callLLM, LLM_ENDPOINTS, LLM_PROVIDER_OPTIONS, LLM_MODELS, mockSellpointsFromFileName } from './llmCommon.ts';
+import { callLLM, LLM_ENDPOINTS, LLM_PROVIDER_OPTIONS, LLM_MODELS } from './llmCommon.ts';
 import { PLATFORM_SHEET, PLATFORM_KEYS, getTargetLanguage, getPlatformLanguages } from './platformSheet.ts';
 import { ConfigProvider } from '../../config/ConfigProvider.ts';
 
@@ -213,23 +213,7 @@ export class PromptExpandNode extends BaseNode {
 
     // 3. 调 LLM
     let llmText: string;
-    if (providerId === 'localmock') {
-
-      // localmock 模拟：优先从产品图文件名推断品类卖点（比 tiered.ranked 更真实）
-      if (imageSrc) {
-        const fileName = String(imageSrc).split(/[\\/]/).pop() || '';
-        const mockSp = mockSellpointsFromFileName(fileName, 6);
-        if (mockSp.length > 0) {
-          for (let i = 0; i < Math.min(mockSp.length, ranked.length); i++) ranked[i] = mockSp[i];
-          console.log('[PromptExpandNode] localmock：用文件名推断卖点替换 ranked（品类匹配）');
-        }
-      }      // 模拟模式：返回占位扩写
-      const identity = effectiveAnchor || `（mock）产品外观：颜色/形状/材质由产品图确定，统一锚点`;
-      llmText = `【身份】${identity}\n` + ranked.map((sp, i) =>
-        `【${i + 1}】${identity}；卖点"${sp}"特写：展示${sp}相关细节，专业布光，背景与平台风格匹配`
-      ).join('\n');
-      console.log(`[PromptExpandNode] localmock：生成 ${ranked.length} 条模拟扩写提示词`);
-    } else {
+    
       // 远程 URL（如 n2 抠图输出的 agnes 平台 URL）Agnes chat 模型直接下载会超时，
       // 先下载成 base64 data URI 喂；失败则跳过图片只用文本（不拖垮整节点）
       let imageRef = imageSrc;
@@ -253,7 +237,7 @@ export class PromptExpandNode extends BaseNode {
       }
       llmText = await callLLM(providerId, modelId, expandPrompt, imageRef);
       console.log(`[PromptExpandNode] LLM ${providerId}/${modelId} 扩写 ${ranked.length} 条完成（${llmText.length} 字）${imageRef ? '（含产品图参考）' : ''}`);
-    }
+    
 
     // 4. 解析
     const lines = llmText.split(/\n+/).map(s => s.trim()).filter(Boolean);

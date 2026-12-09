@@ -5,7 +5,7 @@ import type { NodeResult } from '../../types/execution-types.ts';
 import type { NodeDefinition } from '../../types/workflow-types.ts';
 import type { NodeExecutionContext } from '../BaseNode.ts';
 import { computeTierSizes, PLATFORM_SHEET, PLATFORM_KEYS, assertPlatformNotRemoved } from './platformSheet.ts';
-import { LLM_PROVIDER_OPTIONS, TEXT_LLM_MODELS, LLM_ENDPOINTS, callLLM, callLLMMultiImage, mockSellpointsFromFileName } from './llmCommon.ts';
+import { LLM_PROVIDER_OPTIONS, TEXT_LLM_MODELS, LLM_ENDPOINTS, callLLM, callLLMMultiImage } from './llmCommon.ts';
 import { productImageKey, readSellpointCache, writeSellpointCache, isSellpointCacheWriteDisabled } from './sellpointCache.ts';
 import { ConfigProvider } from '../../config/ConfigProvider.ts';
 
@@ -95,21 +95,11 @@ export class SellPointTierNode extends BaseNode {
 
   /** 调用 VLM chat/completions 识别卖点（复用共享 callLLM），n=目标数量（平台 nMax），title=商品标题（1C：加入 prompt 约束） */
   private async callVLM(imageUrl: string, providerId: string, modelId: string, n: number, title?: string): Promise<string> {
-    // localmock：按文件名推断品类 mock 卖点（模拟 VLM 识别，不调真 API）
-    if (providerId === 'localmock') {
-      const fileName = imageUrl.split(/[\/]/).pop() || '';
-      const mock = mockSellpointsFromFileName(fileName, n);
-      console.log(`[SellPointTierNode] localmock 模拟 VLM：从"${fileName}"推断 ${mock.length} 个卖点（目标 ${n}）`);
-      return mock.join('\n');
-    }
-
     return callLLM(
       providerId,
       modelId,
       buildSellpointPrompt(n, title),
       imageUrl,
-      // localmock 模拟卖点
-      () => '防水透气面料\n轻便折叠收纳\n多档调光设计\nType-C 快充接口\nLED 护眼无频闪\n智能触控操作',
     );
   }
 

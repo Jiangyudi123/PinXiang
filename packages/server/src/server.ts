@@ -147,7 +147,6 @@ import {
 
   SeedreamProvider,
 
-  LocalMockProvider,
 
   ModelRegistry,
 
@@ -701,7 +700,6 @@ async function main() {
   providerReg.register(new HailuoProvider());
 
   // 本地 mock（不花钱验证工作流链路）
-  providerReg.register(new LocalMockProvider(PROJECT_ROOT));
 
   providerReg.register(new FluxProvider());
   providerReg.register(new MultiImageProvider());
@@ -891,16 +889,6 @@ async function main() {
 
   console.log("[Server] Registered all " + nodeRegistry.listDefinitions().length + " nodes");
 
-  // ===== 本地 mock 静态资源（test_assets/）=====
-  const testAssetsDir = path.resolve(PROJECT_ROOT, "test_assets");
-  if (fs.existsSync(testAssetsDir)) {
-    await fastify.register(fastifyStatic, {
-      root: testAssetsDir,
-      prefix: "/test-assets/",
-      decorateReply: false,
-    });
-    console.log("[Server] Serving local mock assets from: " + testAssetsDir);
-  }
 
 
   // 

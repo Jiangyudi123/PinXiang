@@ -147,7 +147,6 @@ const BatchImageNode: React.FC<NodeProps> = memo((props) => {
                     <option value="qwen_image">Qwen VL</option>
                     <option value="gemini">Gemini</option>
                     <option value="zhipu">智谱 GLM</option>
-                    <option value="localmock">Local Mock</option>
                   </select>
                 </div>
 

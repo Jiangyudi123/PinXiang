@@ -3,7 +3,7 @@ import { DataType } from '../../types/data-types.ts';
 import type { NodeResult } from '../../types/execution-types.ts';
 import type { NodeDefinition } from '../../types/workflow-types.ts';
 import type { NodeExecutionContext } from '../BaseNode.ts';
-import { callLLM, LLM_PROVIDER_OPTIONS, VLM_MODELS, mockVlmIdentity } from './llmCommon.ts';
+import { callLLM, LLM_PROVIDER_OPTIONS, VLM_MODELS } from './llmCommon.ts';
 
 /**
  * ProductIdentityNode — 产品特征向量化（二期 P1 · 画得准）
@@ -126,14 +126,10 @@ export class ProductIdentityNode extends BaseNode {
           ].filter(Boolean).join('\n');
 
           let llmText: string;
-          if (providerId === 'localmock') {
-            // localmock：用文件名推断模拟 5 类特征
-            llmText = mockVlmIdentity(imageSrc ?? '', 6);
-            console.log(`[ProductIdentityNode] localmock 模拟 VLM 返回：${llmText.slice(0, 120)}`);
-          } else {
+          
             llmText = await callLLM(providerId, modelId, vlmPrompt, imageSrc);
             console.log(`[ProductIdentityNode] VLM ${providerId}/${modelId} 原始返回：${llmText.slice(0, 300)}`);
-          }
+          
 
           vlmFields = this.parseVlm(llmText);
           if (vlmFields && vlmFields.color && vlmFields.shape) {

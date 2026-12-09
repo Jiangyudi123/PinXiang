@@ -90,5 +90,4 @@
 
 ## 已知未收录
 
-- `test-assets/`、`test_assets/` 下的测试用图（二进制素材，端到端脚本改为通过 `PINXIANG_SAMPLE_IMAGE` 环境变量传入）
 - 原始 `pnpm-lock.yaml`：原包为 pnpm 布局，仓库改用 npm workspaces，锁文件已重建

@@ -6,7 +6,7 @@ import {
   DataType,
   ProviderRegistry,
 } from "pinxiang-core";
-import { LocalMockProvider } from "../../providers/adapters/LocalMockProvider.ts";
+import { StubProvider } from "./helpers/StubProvider.ts";
 
 /**
  * C3/C4 电商主图节点单元测试
@@ -14,18 +14,17 @@ import { LocalMockProvider } from "../../providers/adapters/LocalMockProvider.ts
  * 覆盖实施计划 B 阶段要求的 6 组边界：
  *   白底正面 / 卖点图 / 缺口截断 / ALL_FAILED / REF_CONTAMINATED / VLM_CONFIDENCE_LOW
  *
- * 用 LocalMockProvider 作 provider（带 mock 标识，不与真实出图混淆），
- * 验证"不默认 agnes + 选 localmock 就真走 localmock"。
+ * 用测试桩 provider（providerId=stub，仅测试内注册）验证"不默认 agnes、显式选 provider 才出图"。
  */
 
 function makeCtx(inputs: Map<string, any>, params: Record<string, any> = {}) {
   return { inputs, params, context: {} } as any;
 }
 
-function ensureLocalMock() {
+function ensureStubProvider() {
   const reg = ProviderRegistry.getInstance();
-  if (!reg.has("localmock")) {
-    reg.register(new LocalMockProvider());
+  if (!reg.has("stub")) {
+    reg.register(new StubProvider());
   }
 }
 
@@ -44,21 +43,21 @@ describe("ImageBgRemoveNode (C4 抠主体)", () => {
 
   test("missing image input 报错", async () => {
     const node = new ImageBgRemoveNode("ibr-2");
-    const ctx = makeCtx(new Map(), { providerId: "localmock" });
+    const ctx = makeCtx(new Map(), { providerId: "stub" });
     await assert.rejects(() => node.execute(ctx), /missing required input image/);
   });
 
-  test("选 localmock 真出干净主体图（providerEcho 回显 localmock）", async () => {
-    ensureLocalMock();
+  test("选 stub 真出干净主体图（providerEcho 回显 stub）", async () => {
+    ensureStubProvider();
     const node = new ImageBgRemoveNode("ibr-3");
     const ctx = makeCtx(
       new Map([["image", { portId: "image", type: DataType.IMAGE, value: "http://x/1.jpg" }]]),
-      { providerId: "localmock", modelId: "mock-image-1" }
+      { providerId: "stub", modelId: "mock-image-1" }
     );
     const out = await node.execute(ctx);
     const result = out.get("result");
     assert.ok(result, "result port");
-    assert.equal(String(result.value.providerId), "localmock", "providerEchoed 必须是 localmock（不静默回退 agnes）");
+    assert.equal(String(result.value.providerId), "stub", "providerEchoed 必须是 stub（不静默回退 agnes）");
     assert.equal(result.value.cleanSubject, true);
     assert.ok(String(result.value.url).includes("test-assets"), "mock 出图走本地 test-assets");
     // 去水印/去宫格默认 true，提示词包含
@@ -78,17 +77,17 @@ describe("BatchImageNode (C3 批量出图)", () => {
 
   test("missing prompts 报错", async () => {
     const node = new BatchImageNode("bi-2");
-    const ctx = makeCtx(new Map(), { providerId: "localmock" });
+    const ctx = makeCtx(new Map(), { providerId: "stub" });
     await assert.rejects(() => node.execute(ctx), /missing required input prompts/);
   });
 
   test("缺口截断：n = min(平台 nMax, 提示词条数)，没选平台兜底 5（傻瓜化后）", async () => {
-    ensureLocalMock();
+    ensureStubProvider();
     const node = new BatchImageNode("bi-3");
     // 给 3 条提示词（换行分隔），没选平台 → 兜底 5，截断到 3 张
     const ctx = makeCtx(
       new Map([["prompts", { portId: "prompts", type: DataType.PROMPT, value: "p1\np2\np3" }]]),
-      { providerId: "localmock" }
+      { providerId: "stub" }
     );
     const out = await node.execute(ctx);
     const result = out.get("result");
@@ -97,11 +96,11 @@ describe("BatchImageNode (C3 批量出图)", () => {
   });
 
   test("缺口截断：选 Temu（nMax=10），给 3 条提示词 → 出 3 张（min(10,3)）", async () => {
-    ensureLocalMock();
+    ensureStubProvider();
     const node = new BatchImageNode("bi-3b");
     const ctx = makeCtx(
       new Map([["prompts", { portId: "prompts", type: DataType.PROMPT, value: "p1\np2\np3" }]]),
-      { providerId: "localmock", platformKey: "Temu" }
+      { providerId: "stub", platformKey: "Temu" }
     );
     const out = await node.execute(ctx);
     const result = out.get("result");
@@ -120,11 +119,11 @@ describe("BatchImageNode (C3 批量出图)", () => {
   });
 
   test("VLM_CONFIDENCE_LOW：置信度<0.6 出黄标 error_code（6 组之 VLM_CONFIDENCE_LOW）", async () => {
-    ensureLocalMock();
+    ensureStubProvider();
     const node = new BatchImageNode("bi-5");
     const ctx = makeCtx(
       new Map([["prompts", { portId: "prompts", type: DataType.PROMPT, value: "p1;p2" }]]),
-      { providerId: "localmock", n: 2, vlmConfidence: 0.4 }
+      { providerId: "stub", n: 2, vlmConfidence: 0.4 }
     );
     const out = await node.execute(ctx);
     const err = out.get("error_code");
@@ -134,14 +133,14 @@ describe("BatchImageNode (C3 批量出图)", () => {
   });
 
   test("REF_CONTAMINATED：有参考图+阈值<0.5 触发 error_code（6 组之 REF_CONTAMINATED）", async () => {
-    ensureLocalMock();
+    ensureStubProvider();
     const node = new BatchImageNode("bi-6");
     const ctx = makeCtx(
       new Map([
         ["prompts", { portId: "prompts", type: DataType.PROMPT, value: "p1;p2" }],
         ["image", { portId: "image", type: DataType.IMAGE, value: "http://x/ref.jpg" }],
       ]),
-      { providerId: "localmock", n: 2, refCheckThreshold: 0.2, vlmConfidence: 1 }
+      { providerId: "stub", n: 2, refCheckThreshold: 0.2, vlmConfidence: 1 }
     );
     const out = await node.execute(ctx);
     const err = out.get("error_code");
@@ -150,11 +149,11 @@ describe("BatchImageNode (C3 批量出图)", () => {
   });
 
   test("序号 + 主图命名（按槽位顺序编号；换行分隔）", async () => {
-    ensureLocalMock();
+    ensureStubProvider();
     const node = new BatchImageNode("bi-7");
     const ctx = makeCtx(
       new Map([["prompts", { portId: "prompts", type: DataType.PROMPT, value: "正面\np2\np3\np4\np5" }]]),
-      { providerId: "localmock" }
+      { providerId: "stub" }
     );
     const out = await node.execute(ctx);
     const imgs = out.get("result")!.value.images;

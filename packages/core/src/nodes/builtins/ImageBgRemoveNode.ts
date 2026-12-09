@@ -218,7 +218,6 @@ export class ImageBgRemoveNode extends BaseNode {
         { label: 'Qwen 图像', value: 'qwen_image' },
         { label: 'FLUX', value: 'flux' },
         { label: 'Seedream', value: 'seedream' },
-        { label: 'Local Mock', value: 'localmock' },
       ]},
       { key: 'modelId', label: '模型', type: 'select', default: '', options: [
         { label: '（请选择）', value: '' },

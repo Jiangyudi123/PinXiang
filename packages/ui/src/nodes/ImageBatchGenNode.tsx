@@ -19,7 +19,6 @@ const BULK_PROVIDER_OPTIONS = [
   { value: 'agnes', label: 'Agnes' },
   { value: 'qwen_image', label: 'Qwen 图像' },
   { value: 'flux', label: 'FLUX' },
-  { value: 'localmock', label: 'Local Mock' },
 ];
 
 // 只列"支持批量并发出图"的模型（与后端 ImageBatchGenNode.params.options 白名单一致）

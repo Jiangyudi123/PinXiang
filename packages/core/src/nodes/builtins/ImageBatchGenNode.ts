@@ -58,7 +58,6 @@ export class ImageBatchGenNode extends BaseNode {
         { label: 'Agnes', value: 'agnes' },
         { label: 'Qwen 图像', value: 'qwen_image' },
         { label: 'FLUX', value: 'flux' },
-        { label: 'Local Mock', value: 'localmock' },
       ]},
       { key: 'modelId', label: '模型', type: 'select', default: '', options: [
         { label: '（请选择）', value: '' },

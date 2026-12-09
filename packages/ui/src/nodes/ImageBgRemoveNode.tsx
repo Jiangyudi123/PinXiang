@@ -22,7 +22,6 @@ const IMAGE_PROVIDER_OPTIONS = [
   { value: 'qwen_image', label: 'Qwen 图像' },
   { value: 'flux', label: 'FLUX' },
   { value: 'seedream', label: '火山方舟 Seedream' },
-  { value: 'localmock', label: 'Local Mock' },
 ];
 
 // Model 下拉按当前 provider 动态取（抠图/生图共用 image_gen 出图模型表）

@@ -12,7 +12,7 @@
  *   · 
  *
  * 出图 provider 的 value 与 core `_routeProviderByModelId` + MultiImageProvider 路由一致：
- *   agnes / qwen_image / flux / openai（localmock 仅开发假图）
+ *   agnes / qwen_image / flux / openai
  */
 
 type ModelOption = { value: string; label: string };
@@ -28,7 +28,6 @@ export const NODE_PROVIDER_OPTIONS: Array<{ value: string; label: string }> = [
   { value: 'qwen_image', label: '通义万相' },
   { value: 'flux', label: 'FLUX' },
   { value: 'claude', label: 'Claude' },
-  { value: 'localmock', label: 'Local Mock' },
 ];
 
 /** 按 provider 分组的模型表（节点按功能类型取对应子集） */
@@ -67,9 +66,6 @@ export const MODEL_OPTIONS_BY_PROVIDER: Record<string, ModelOption[]> = {
     { value: 'claude-opus-4.7', label: 'Claude Opus 4.7' },
     { value: 'claude-sonnet-4.6', label: 'Claude Sonnet 4.6' },
   ],
-  localmock: [
-    { value: 'mock', label: 'mock' },
-  ],
 };
 
 /**
@@ -105,10 +101,6 @@ export const IMAGE_MODEL_OPTIONS_BY_PROVIDER: Record<string, ModelOption[]> = {
     { value: '', label: '（请选生图模型）' },
     // 已剔除：ep-* ID 在 apigoto 通道返回 403（免费额度仅限 RouterCode），需直连火山方舟 API
   ],
-  localmock: [
-    { value: '', label: '（请选假图）' },
-    { value: 'mock', label: 'mock' },
-  ],
 };
 
 /** 各节点功能类型能用的 Provider（按功能过滤，避免出图节点列文本模型） */
@@ -118,9 +110,9 @@ export const PROVIDERS_BY_FEATURE: Record<string, string[]> = {
   // 看图反推/质检：多模态 VLM（能读图）
   vlm: ['agnes', 'qwen', 'glm', 'deepseek', 'openai', 'claude'],
   // 出图：图像生成。provider value 与 core MultiImageProvider._resolveProvider 严格一致：
-  // agnes / qwen_image / flux / openai / seedream / localmock
+  // agnes / qwen_image / flux / openai / seedream
   // deepseek·glm·claude 没有出图 adapter，选进会 _routeProviderByModelId 路由到未注册 provider 直接报错，故不出现在出图框
-  image_gen: ['agnes', 'qwen_image', 'flux', 'openai', 'seedream', 'localmock'],
+  image_gen: ['agnes', 'qwen_image', 'flux', 'openai', 'seedream'],
 };/** 取某节点功能的 Provider 下拉（过滤 NODE_PROVIDER_OPTIONS） */
 export function getProviderOptions(feature: string): Array<{ value: string; label: string }> {
   const allowed = PROVIDERS_BY_FEATURE[feature] || [];

@@ -43,8 +43,6 @@ export const LLM_ENDPOINTS: Record<string, { endpoint: string; apiKeyEnv: string
   moonshot:   { endpoint: 'https://api.moonshot.cn/v1/chat/completions',        apiKeyEnv: 'MOONSHOT_API_KEY' },
   zhipu:      { endpoint: 'https://open.bigmodel.cn/api/paas/v4/chat/completions', apiKeyEnv: 'ZHIPU_API_KEY' },
   minimax:    { endpoint: 'https://api.minimaxi.cn/v1/text/chatcompletion_v2',   apiKeyEnv: 'MINIMAX_API_KEY' },
-  // LocalMock: 返回模拟结果，不调真实 API
-  localmock:  { endpoint: '', apiKeyEnv: '' },
 };
 
 /** 13 家 provider 下拉选项 */
@@ -53,7 +51,6 @@ export const LLM_PROVIDER_OPTIONS = [
   { value: 'agnes', label: 'Agnes' },
   { value: 'openai', label: 'GPT' },
   { value: 'qwen_image', label: 'Qwen VL' },
-  { value: 'localmock', label: 'Local Mock' },
   { value: 'gemini', label: 'Gemini' },
   { value: 'anthropic', label: 'Claude' },
   { value: 'deepseek', label: 'DeepSeek' },
@@ -181,11 +178,10 @@ export const LLM_MODELS: Array<{ value: string; label: string }> = TEXT_LLM_MODE
 
 /**
  * 调 LLM chat/completions（卖点分层/卖点扩写共用）
- * @param providerId 13 家 provider key（localmock 走模拟）
+ * @param providerId 模型服务商 key
  * @param modelId 模型名
  * @param prompt 文本指令
  * @param imageUrl 可选产品图（多模态）
- * @param mockFn localmock 时的模拟响应生成器
  */
 /**
  * 多图版 callLLM（P1.2 一致性校验用：同时给 VLM 看"参考图 + 候选图"判断是否同一产品）
@@ -196,12 +192,7 @@ export async function callLLMMultiImage(
   modelId: string,
   prompt: string,
   imageUrls: string[],
-  mockFn?: () => string,
 ): Promise<string> {
-  if (providerId === 'localmock') {
-    console.log('[callLLM] localmock multi-image mode');
-    return mockFn ? mockFn() : '';
-  }
   // 复用 callLLM 的 body 构建逻辑，但 content 块支持多图
   const cfg = LLM_ENDPOINTS[providerId];
   if (!cfg) throw new Error(`callLLMMultiImage: 不支持的 provider "${providerId}"`);
@@ -289,7 +280,6 @@ export async function callLLMMultiImage(
   return text.trim();
 }
 
-// P1.2 localmock：模拟一致性校验（按候选图与参考图的文件名相似度给 confidence）
 export function mockConsistencyCheck(referenceName: string, candidateName: string, candidateIdx: number): string {
   // 简单启发：文件名包含相同品类关键词 → 高 confidence；不同 → 低
   const refLower = String(referenceName || '').toLowerCase();
@@ -300,8 +290,6 @@ export function mockConsistencyCheck(referenceName: string, candidateName: strin
   return JSON.stringify({ confidence, drift: confidence < 0.7, reason: sharedKw.length > 0 ? `产品一致（${sharedKw[0]}）` : (candidateIdx % 2 === 1 ? '产品外观疑似漂移' : '产品一致') });
 }
 
-// P4.2 localmock：模拟图上语言校验（按候选图 idx 奇偶制造"语言达标/不达标"，确定性）
-// 返回 JSON 字符串，字段 match（是否=目标语言）/ detected（VLM 识别到的语言码）/ reason
 export function mockLanguageCheck(targetLanguage: string, candidateIdx: number, refName?: string, candName?: string): string {
   const refLower = String(refName || '').toLowerCase();
   const candLower = String(candName || '').toLowerCase();
@@ -319,15 +307,9 @@ export async function callLLM(
   modelId: string,
   prompt: string,
   imageUrl?: string,
-  mockFn?: () => string,
 ): Promise<string> {
   const cfg = LLM_ENDPOINTS[providerId];
   if (!cfg) throw new Error(`callLLM: 不支持的 provider "${providerId}"`);
-
-  if (providerId === 'localmock') {
-    console.log('[callLLM] localmock mode');
-    return mockFn ? mockFn() : '';
-  }
 
   // 直接读 process.env（不经 ConfigProvider 缓存）：4000 全局 API 配置界面保存后
   // 会实时注入 process.env，卖家不重启 4000 也能用自己刚填的 key 跑通。
@@ -612,31 +594,4 @@ export async function callLLM(
   }
   if (!text.trim()) throw new Error(`callLLM ${providerId}/${modelId} 返回空响应`);
   return text.trim();
-}
-
-// 模拟卖点池（localmock VLM 专用，按产品图文件名推断品类）
-export const MOCK_SELLPOINTS_BY_CATEGORY: Record<string, string[]> = {
-  餐盘: ['分格设计酱料不串味', '可微波可洗碗机', '哑光PP材质安全耐摔', '多色可选颜值高', '易清洗不挂油', '便携折叠收纳'],
-  水杯: ['双饮口设计', '食品级Tritan材质', '316不锈钢保温', '防漏密封', '大容量便携', '耐高温耐摔'],
-  服装: ['透气排汗面料', '亲肤不刺激', '宽松版型不挑身材', '多色可选', '机洗不变形', '细节走线工整'],
-};
-
-export function mockSellpointsFromFileName(fileName: string, count = 6): string[] {
-  const name = String(fileName || '').toLowerCase();
-  for (const [key, list] of Object.entries(MOCK_SELLPOINTS_BY_CATEGORY)) {
-    if (name.includes(key)) return list.slice(0, Math.min(count, list.length));
-  }
-  // 兜底：餐盘类（与测试素材匹配）
-  return MOCK_SELLPOINTS_BY_CATEGORY['餐盘'].slice(0, Math.min(count, 6));
-}
-
-// 模拟 VLM 5 类特征 JSON（localmock 专用，按文件名品类推断）
-export function mockVlmIdentity(imageSrc: string, count = 6): string {
-  const fileName = String(imageSrc || '').split(/[\\/]/).pop()?.toLowerCase() ?? '';
-  const has = (s: string) => fileName.includes(s);
-  // 餐盘/水杯/服装 三品类，匹配 MockSellpoints 品类
-  if(has('餐盘')||has('tray')||has('plate')||has('dish')||true){
-    return JSON.stringify({color:'哑光白为主，边缘微黄渐变',shape:'方形分格餐盘，圆角',material:'哑光PP塑料，磨砂质感',ratio:'扁平盘身，分格区占 3/4',logo:'无品牌字，右下角浅灰 logo'});
-  }
-  return JSON.stringify({color:'未识别',shape:'未识别',material:'未识别',ratio:'未识别',logo:'无'});
 }

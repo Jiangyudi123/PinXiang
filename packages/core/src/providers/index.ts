@@ -13,6 +13,5 @@ export { GPTImageProvider } from './adapters/GPTImageProvider.ts';
 export { LumaProvider } from './adapters/LumaProvider.ts';
 export { RunwayProvider } from './adapters/RunwayProvider.ts';
 export { SeedreamProvider } from './adapters/SeedreamProvider.ts';
-export { LocalMockProvider } from './adapters/LocalMockProvider.ts';
 export type { ProviderCatalogEntry } from './catalog.ts';
 export { PROVIDER_CATALOG, getProviderEntry, providerOptions } from './catalog.ts';

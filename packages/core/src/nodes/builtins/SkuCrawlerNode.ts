@@ -83,7 +83,6 @@ export class SkuCrawlerNode extends BaseNode {
         { label: 'Agnes', value: 'agnes' },
         { label: 'GPT', value: 'openai' },
         { label: 'Qwen VL', value: 'qwen_image' },
-        { label: 'Local Mock', value: 'localmock' },
       ]},
       { key: 'modelId', label: '模型', type: 'select', default: 'agnes-3.0-flash', options: [
         { label: 'agnes-3.0-flash', value: 'agnes-3.0-flash' },

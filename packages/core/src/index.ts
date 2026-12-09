@@ -143,7 +143,6 @@ export { WorkflowSerializer } from './serializer/WorkflowSerializer.ts';
 // ===== Provider 系统 =====
 export { ProviderRegistry, AgnesProvider, QwenProvider, QwenImageProvider, FluxProvider, MultiImageProvider, WanProvider, GPTImageProvider, LumaProvider, RunwayProvider, SeedreamProvider } from './providers/index.ts';
 export { ViduProvider, HailuoProvider, SeedanceProvider } from './providers/index.ts';
-export { LocalMockProvider } from './providers/index.ts';
 export type {
   IApiProvider,
   ProviderOptions,

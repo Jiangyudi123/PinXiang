@@ -5,12 +5,33 @@ import { PromptReceiverGroupNode } from '../dist/nodes/builtins/PromptReceiverGr
 import { BatchImageNode } from '../dist/nodes/builtins/BatchImageNode.js';
 import { PLATFORM_SHEET } from '../dist/nodes/builtins/platformSheet.js';
 import { ProviderRegistry } from '../dist/providers/ProviderRegistry.js';
-import { LocalMockProvider } from '../dist/providers/adapters/LocalMockProvider.js';
+import { DataType } from '../dist/types/data-types.js';
 
-// 注册 localmock provider（BatchImageNode 走真实 provider.execute，不注册则报"不可用"）
+// 产品的假模型已移除；此处仅在测试内注册一个桩 provider（不出网，返回固定 URL）
+class StubProvider {
+  providerId = 'stub';
+  name = 'Stub（仅测试）';
+  async execute(inputs = {}) {
+    const modelConfig = inputs.modelConfig || {};
+    const modelId = modelConfig.modelId ?? 'stub';
+    const url = 'http://127.0.0.1:1/stub.jpg';
+    return {
+      success: true,
+      result: {
+        output: {
+          type: DataType.IMAGE,
+          value: { url, prompt: String(inputs.prompt ?? ''), modelId, mock: true },
+          metadata: { modelId, durationMs: 0, modelEchoed: modelId, echoSource: 'mock', mock: true },
+        },
+      },
+    };
+  }
+}
+
+// 注册测试桩 provider（BatchImageNode 走真实 provider.execute，不注册则报"不可用"）
 {
   const reg = ProviderRegistry.getInstance();
-  if (!reg.get('localmock')) reg.register(new LocalMockProvider());
+  if (!reg.get('stub')) reg.register(new StubProvider());
 }
 
 function makeCtx(inputs, params) {
@@ -59,11 +80,11 @@ check('batch_image size 留空 → 跟平台 Ozon 900x1200', () => {
   const spec = PLATFORM_SHEET['Ozon'];
   assert.strictEqual(spec.size, '900x1200');
   assert.strictEqual(spec.nMax, 15);
-  // execute() 会真实调 provider（localmock 可跑通）。用 localmock 验证 size/n 跟随
+  // execute() 会真实调 provider（stub 可跑通）。用 stub 验证 size/n 跟随
   const n = new BatchImageNode('b1');
   n.execute(makeCtx(
     { prompts: Array.from({ length: 15 }, (_, i) => `p${i + 1}`).join('\n') },
-    { providerId: 'localmock', modelId: 'localmock-image', size: '', platformKey: 'Ozon', consistencyCheck: false, langCheck: false },
+    { providerId: 'stub', modelId: 'stub-image', size: '', platformKey: 'Ozon', consistencyCheck: false, langCheck: false },
   )).then((out) => {
     const v = out.get('result').value;
     assert.strictEqual(v.size, '900x1200', 'size 未填 → 用平台 Ozon 900x1200');
@@ -78,7 +99,7 @@ check('batch_image size 手填 1024x1024 优先于平台 900x1200', () => {
   const n = new BatchImageNode('b2');
   n.execute(makeCtx(
     { prompts: 'a\nb' },
-    { providerId: 'localmock', modelId: 'localmock-image', size: '1024x1024', platformKey: 'Ozon', consistencyCheck: false, langCheck: false },
+    { providerId: 'stub', modelId: 'stub-image', size: '1024x1024', platformKey: 'Ozon', consistencyCheck: false, langCheck: false },
   )).then((out) => {
     const v = out.get('result').value;
     assert.strictEqual(v.size, '1024x1024', '手填 size 优先');

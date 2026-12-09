@@ -7,7 +7,7 @@ import { PLATFORM_SHEET, PLATFORM_KEYS, getTargetLanguage, getPlatformLanguages,
 import { getCategoryProfile, PERSON_LEVELS, WHITE_TONE_LEVELS, QC_MODES, CATEGORY_OPTIONS } from './categorySheet.ts';
 import { ProviderRegistry } from '../../providers/ProviderRegistry.ts';
 import { _routeProviderByModelId } from './AgnesImageNode.ts';
-import { LLM_PROVIDER_OPTIONS, VLM_MODELS, callLLMMultiImage, mockConsistencyCheck, mockLanguageCheck, resolveImageModelId, IMAGE_MODEL_ALIASES } from './llmCommon.ts';
+import { LLM_PROVIDER_OPTIONS, VLM_MODELS, callLLMMultiImage, resolveImageModelId, IMAGE_MODEL_ALIASES } from './llmCommon.ts';
 
 /** P4.2 跨境平台站点语言选项（与 PromptExpandNode 同源，UI 侧按平台过滤） */
 const LANG_SITE_OPTIONS = [
@@ -50,7 +50,7 @@ export class BatchImageNode extends BaseNode {
     ],
     params: [
       // P5 修复：出图 provider 下拉只列后端真能路由的（MultiImageProvider._resolveProvider 实接）——
-      // agnes(AGNES_API_KEY) / openai(OPENAI_API_KEY) / qwen_image(QWEN_API_KEY) / flux(FLUX_API_KEY) / localmock(开发假图)
+      // agnes(AGNES_API_KEY) / openai(OPENAI_API_KEY) / qwen_image(QWEN_API_KEY) / flux(FLUX_API_KEY)
       // 文字/推理 provider deepseek·glm·claude 没有出图 adapter，选进去 _routeProviderByModelId 会路由到未注册 provider 直接报错，故不出现在出图框
       { key: 'providerId', label: 'Provider', type: 'select', default: '', options: [
         { label: '（请选择，不默认）', value: '' },
@@ -59,7 +59,6 @@ export class BatchImageNode extends BaseNode {
         { label: 'Qwen 图像', value: 'qwen_image' },
         { label: 'FLUX', value: 'flux' },
         { label: 'Seedream', value: 'seedream' },
-        { label: 'Local Mock', value: 'localmock' },
       ]},
       // P5 修复：模型下拉 = BULK_IMAGE_MODELS（真正能出图的生图模型），删掉文字模型 agnes-3.0-flash 等——
       // 出图走 images/generations 端点，选文字对话模型会 400，故出图框只列生图型号
@@ -478,7 +477,7 @@ export class BatchImageNode extends BaseNode {
         if (cProvider === 'agnes') cModel = 'agnes-3.0-flash';
       }
       if (!cProvider || !cModel) {
-        // 出图 provider 也没选（走 localmock/其它）→ 不跑 VLM（省 token、不误报），漂移标记留空（不影响出图；结果墙不显示漂移黄标），日志提示一次
+        // 出图 provider 没选 → 不跑 VLM（省 token、不误报），漂移标记留空（不影响出图；结果墙不显示漂移黄标），日志提示一次
         console.log('[BatchImageNode] 一致性质检开启但未配置校验 Provider/模型（跟出图 Provider 取不到值），跳过 VLM 校验');
       }
       const driftThreshold = 0.85; // 自动调参：三期 T1 强锁 0.85，不再暴露给卖家
@@ -530,11 +529,7 @@ export class BatchImageNode extends BaseNode {
             let vlmText: string;
             // P0：按 SKU 段取该张图应比的参考图（多 SKU 各比各的，单 SKU 退化为 refImage）
             const checkRefImage = skuRefImageForSlot(item.idx);
-            if (cProvider === 'localmock') {
-              const refName = checkRefImage ? checkRefImage.split(/[\\/]/).pop()?.split('?')[0] ?? 'ref' : 'ref';
-              const candName = item.url ? item.url.split(/[\\/]/).pop()?.split('?')[0] ?? 'cand' : 'cand';
-              vlmText = mockConsistencyCheck(refName, candName, item.idx);
-            } else {
+            
               // P1.2: 校验调用加 1 次重试（429/超时等瞬时失败），降低 check_failed 占比
               try {
                 vlmText = await callLLMMultiImage(cProvider, cModel, vlmPrompt, [checkRefImage, item.url]);
@@ -548,7 +543,7 @@ export class BatchImageNode extends BaseNode {
                   throw retryErr; // 重试仍失败 → 走外层 catch，reason 记具体错误
                 }
               }
-            }
+            
 
             // 解析 confidence
             let confidence = 1.0;
@@ -609,7 +604,7 @@ export class BatchImageNode extends BaseNode {
                   break;
                 }
                 // 第 1 次重出后 → 再跑一次 VLM 复检（仅当 driftMaxRetry >= 2 时才有意义）
-                if (retryRound < driftMaxRetry && cProvider !== 'localmock' && checkRefImage) {
+                if (retryRound < driftMaxRetry && checkRefImage) {
                   try {
                     const recheckPrompt = [
                       '你是产品一致性校验器。第 1 张图是卖家上传的参考产品图，第 2 张图是刚重出的候选图。',
@@ -636,7 +631,7 @@ export class BatchImageNode extends BaseNode {
                     if (!isDrift) break; // 复检通过，停止重出
                   } catch { /* 复检 VLM 失败 → 不再重出，用现有结果 */ }
                 } else {
-                  break; // localmock 或无参考图或最后一轮，停止
+                  break; // 无参考图或最后一轮，停止
                 }
               }
             }
@@ -725,12 +720,7 @@ export class BatchImageNode extends BaseNode {
             ].join('\n');
             let vlmText = '';
             let vlmChecked = true;
-            if (lProvider === 'localmock') {
-              const candName = item.url ? item.url.split(/[\\/]/).pop()?.split('?')[0] ?? ('cand_' + item.idx) : 'cand';
-              const langRefImage = skuRefImageForSlot(item.idx);
-              const refName = langRefImage ? langRefImage.split(/[\\/]/).pop()?.split('?')[0] : undefined;
-              vlmText = mockLanguageCheck(langTarget, item.idx, refName, candName);
-            } else {
+            
               // 真实 VLM：429/瞬时错误重试最多 3 次（退避 1.5s/3s），彻底失败才记 check_failed
               let lastErr: unknown = null;
               for (let attempt = 0; attempt < 3; attempt++) {
@@ -751,7 +741,7 @@ export class BatchImageNode extends BaseNode {
                 }
               }
               if (lastErr) throw lastErr; // 3 次都失败 → 外层 catch 记 check_failed（checked=false）
-            }
+            
             let match = true, detected = langTarget, reason = '';
             try {
               let raw = vlmText.trim().replace(/^```(?:json)?/i, '').replace(/```$/i, '').trim();
@@ -808,9 +798,7 @@ export class BatchImageNode extends BaseNode {
                   let reLastErr: unknown = null;
                   for (let att = 0; att < 3; att++) {
                     try {
-                      reVlmText = lProvider === 'localmock'
-                        ? mockLanguageCheck(langTarget, item.idx, skuRefImageForSlot(item.idx) ? skuRefImageForSlot(item.idx).split(/[\\/]/).pop()?.split('?')[0] : undefined, item.url.split(/[\\/]/).pop()?.split('?')[0])
-                        : await callLLMMultiImage(lProvider, lModel, vlmPrompt, [item.url]);
+                      reVlmText = await callLLMMultiImage(lProvider, lModel, vlmPrompt, [item.url]);
                       reLastErr = null;
                       break;
                     } catch (attErr) {

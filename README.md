@@ -257,7 +257,6 @@ npx electron-builder --win nsis \
 - 需要 Node.js 22+，测试依赖实验性的类型剥离特性
 - 涉及真实模型的用例需自备 API Key，默认跳过
 - 免安装版与 NSIS 安装包均可打包（安装包需用 `--prepackaged`，见「打包桌面版」）
-- `packages/core/ecommerce_chain_test.mjs` 是端到端链路演示，需用 `PINXIANG_SAMPLE_IMAGE=<产品图路径>` 提供素材图，未提供时自动跳过
 
 ## License
 
