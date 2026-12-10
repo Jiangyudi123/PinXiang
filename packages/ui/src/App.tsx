@@ -68,6 +68,7 @@ import { useContextMenu } from "./hooks/useContextMenu.ts";
 import { useNodeParamSync } from "./hooks/useNodeParamSync.ts";
 import { useNodeActions } from "./hooks/useNodeActions.ts";
 import { useWorkflowLibrary } from "./hooks/useWorkflowLibrary.ts";
+import { fetchWorkflowList } from "./utils/workflowApi.ts";
 import type { NodeDefinition } from "pinxiang-core";
 import {
   StartNode,
@@ -304,84 +305,27 @@ export default function App() {
   const autoLoadIdRef = React.useRef<string | null>(null);
   const [autoLoadedOnce, setAutoLoadedOnce] = React.useState(false);
 
-  // 启动时从后端 SQLite 加载已保存的工作流
+  // 启动时从后端加载已保存的工作流（映射逻辑统一在 utils/workflowApi.ts，供刷新/加载复用）
+  const refreshWorkflows = useCallback(async () => {
+    try {
+      const list = await fetchWorkflowList();
+      setWorkflows(list);
+      return list;
+    } catch {
+      return null; // 后端不可用：保留当前列表
+    }
+  }, []);
+
   useEffect(() => {
-    fetch("/api/workflows")
-      .then((r) => (r.ok ? r.json() : []))
-      .then((list: any[]) => {
-        if (!Array.isArray(list) || list.length === 0) return;
-        const mapped = list.map((wf) => ({
-          id: wf.id,
-          name: wf.name || "未命名工作流",
-          version: wf.version,
-          updatedAt: wf.updatedAt,
-          nodeCount: (wf.nodes || []).length,
-          data: {
-            nodes: (wf.nodes || []).map((n: any) => {
-              const type = n.nodeType;
-              const def = nodeDefinitions[type] || { inputs: [], outputs: [], params: {} };
-              const label = NODE_LABELS[type] || type;
-              return {
-                id: n.nodeId,
-                type,
-                position: { x: n.x ?? 0, y: n.y ?? 0 },
-                data: {
-                  label,
-                  nodeType: type, // NodeBase 兜底端口用（渲染层再注入真实 id 前缀）
-                  // 按 nodeType 回填端口定义，保证加载后节点仍可连线
-                  inputs: def.inputs,
-                  outputs: def.outputs,
-                  params: { ...def.params, ...(n.params || {}) },
-                },
-              };
-            }),
-            // 先建节点 ID 集合，再过滤掉 source/target 不存在的边，避免 ReactFlow 报 handle 找不到警告
-            _nodeIds: new Set((wf.nodes || []).map((n: any) => n.nodeId)),
-            edges: ((wf.connections || []) as any[])
-              .filter((c: any) => {
-                const nodeIds = new Set((wf.nodes || []).map((n: any) => n.nodeId));
-                // 1) 节点存在性
-                const srcOk = !c.fromNodeId || nodeIds.has(c.fromNodeId);
-                const tgtOk = !c.toNodeId || nodeIds.has(c.toNodeId);
-                if (!srcOk || !tgtOk) {
-                  console.warn(`[loadWorkflow] 跳过断连: ${c.id} ${c.fromNodeId}.${c.fromPortId}->${c.toNodeId}.${c.toPortId}（节点不存在）`);
-                  return false;
-                }
-                // 2) 端口存在性（按各节点类型的标准端口表校验，避免 ReactFlow 找不到 handle）
-                const srcType = (wf.nodes || []).find((n: any) => n.nodeId === c.fromNodeId)?.nodeType;
-                const tgtType = (wf.nodes || []).find((n: any) => n.nodeId === c.toNodeId)?.nodeType;
-                const srcOut = CANONICAL_PORTS_BY_TYPE[srcType]?.outputs;
-                const tgtIn = CANONICAL_PORTS_BY_TYPE[tgtType]?.inputs;
-                if (c.fromPortId && srcType && srcOut && !srcOut.some((pt: any) => pt.name === c.fromPortId)) {
-                  console.warn(`[loadWorkflow] 跳过断连: ${c.id} 源 ${c.fromNodeId}(${srcType}) 无输出端口 ${c.fromPortId}`);
-                  return false;
-                }
-                if (c.toPortId && tgtType && tgtIn && !tgtIn.some((pt: any) => pt.name === c.toPortId)) {
-                  console.warn(`[loadWorkflow] 跳过断连: ${c.id} 目标 ${c.toNodeId}(${tgtType}) 无输入端口 ${c.toPortId}`);
-                  return false;
-                }
-                return true;
-              })
-              .map((c: any) => ({
-                id: c.id || `conn-${c.fromNodeId}-${c.fromPortId}-${c.toNodeId}-${c.toPortId}`,
-                source: c.fromNodeId,
-                target: c.toNodeId,
-                // ReactFlow edge.handle 引用节点上的 Handle id（完整 id：nodeId-portId，
-                // 与节点渲染的 ${node.id}-${dir}-${port} 一致）；纯端口名（c.fromPortId）
-                // 无法定位到具体节点上的端口，必须带完整 handle id。
-                sourceHandle: c.fromPortId ? `${c.fromNodeId}-out-${c.fromPortId}` : undefined,
-                targetHandle: c.toPortId ? `${c.toNodeId}-in-${c.toPortId}` : undefined,
-                type: "smoothbezier",
-                style: { stroke: "#58a6ff", strokeWidth: 2 },
-                markerEnd: { type: "arrowclosed" as any as any, color: "#58a6ff" },
-              })),
-          },
-        }));
-        setWorkflows(mapped);
+    let alive = true;
+    refreshWorkflows()
+      .then((mapped) => {
+        if (!alive || !mapped || mapped.length === 0) return;
         // 启动时自动载入：先存 id 到 ref，下面单独的 useEffect 消费（避免自定义事件时序竞态）
         autoLoadIdRef.current = (mapped.find(w => w.name === '电商一体化') || mapped[0])?.id ?? null;
       })
       .catch(() => { /* 后端不可用时保持空列表 */ });
+    return () => { alive = false; };
   }, []);
 
   // 自动载入已保存工作流到画布（避免"打开就是空白未命名"）
@@ -941,7 +885,11 @@ export default function App() {
   // 画布活动检测 - 显示小地图 3 秒后自动隐藏
 
   // 保存当前工作流
-  const { handleSaveWorkflow, handleLoadWorkflow, handleDeleteWorkflow } = useWorkflowLibrary({ workflows, workflowName, setWorkflows, setWorkflowName, setShowWorkflowManager, setNodesWithHistory, setExecutionStates, setExecutionResults, setEdgesWithHistory, setCurrentWorkflowId, nodes, migrateNodes, lastExecutionIdRef, edges, CANONICAL_PORTS_BY_TYPE });
+  const { handleSaveWorkflow, handleLoadWorkflow, handleDeleteWorkflow } = useWorkflowLibrary({ workflows, workflowName, setWorkflows, setWorkflowName, setShowWorkflowManager, setNodesWithHistory, setExecutionStates, setExecutionResults, setEdgesWithHistory, setCurrentWorkflowId, currentWorkflowId, nodes, migrateNodes, lastExecutionIdRef, edges, CANONICAL_PORTS_BY_TYPE, stripPortId, refreshWorkflows });
+  // 打开「工作流」面板时重新拉取列表（接口新建的工作流不必重启软件才出现）
+  useEffect(() => {
+    if (showWorkflowManager) void refreshWorkflows();
+  }, [showWorkflowManager]);
   useEffect(() => {
     const id = autoLoadIdRef.current;
     if (!autoLoadedOnce && id && workflows.length > 0) {
@@ -993,6 +941,7 @@ export default function App() {
         outputPreviews,
         quotaWarning,
         reactFlowInstance,
+        refreshWorkflows,
         removeToast,
         selectedNode,
         setContextMenu,

@@ -71,11 +71,18 @@ const PromptExpandNode: React.FC<NodeProps> = memo((props) => {
   const modelId = String(params.modelId ?? '');
   const siteLanguage = String(params.site_language ?? '');
 
-  /** P4.1 站点语言下拉 label 提示（选完后显示目标语言码） */
+  /** P4.1 站点语言下拉 label 提示（选完后显示目标语言码）
+   *  依赖 params.site_language：加载工作流时必须是最新值（见 useWorkflowLibrary 按 id 重新 GET）。
+   *  兼容服务端手填的写法差异（如「亚马逊|美站」「亚马逊|美站 → 英文」「亚马逊|美站(美站)」）：
+   *  精确匹配失败时按「平台|站点」宽松匹配，避免下拉显示原始 key 而不是「亚马逊·美站 → 英文 (en)」。 */
   const siteLanguageLabel = useMemo(() => {
     if (!siteLanguage) return '';
-    const opt = SITE_OPTIONS.find(o => o.value === siteLanguage);
-    return opt?.label ?? siteLanguage;
+    const exact = SITE_OPTIONS.find(o => o.value === siteLanguage);
+    if (exact) return exact.label;
+    const norm = (s: string) => s.replace(/[·・、,，/]/g, '|').replace(/\s+/g, '');
+    const key = norm(siteLanguage).split('|').slice(0, 2).join('|');
+    const loose = SITE_OPTIONS.find(o => norm(o.value) === key);
+    return loose?.label ?? siteLanguage;
   }, [siteLanguage]);
 
   const handleProviderChange = (value: string) => {

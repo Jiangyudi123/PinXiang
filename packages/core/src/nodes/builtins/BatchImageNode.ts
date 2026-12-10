@@ -534,6 +534,15 @@ export class BatchImageNode extends BaseNode {
             let vlmText: string;
             // P0：按 SKU 段取该张图应比的参考图（多 SKU 各比各的，单 SKU 退化为 refImage）
             const checkRefImage = skuRefImageForSlot(item.idx);
+
+            // 无参考图 → 没有可比对的基准：绝不能把（过滤掉 undefined 后只剩一张的）候选图发给 VLM，
+            // 否则模型会对单图自说自话给 1.0，出现「无图二，视为完美一致」的假合格。
+            // 记为该张「未校验」（confidence=-1 哨兵 → drift 保持 undefined / checked:false），qcNotChecked 计数可见。
+            if (!checkRefImage) {
+              console.warn(`[BatchImageNode] 第${item.idx + 1}张无参考图（该槽位未绑定 SKU 参考图），跳过 VLM 校验，记为未校验`);
+              driftDetails.push({ idx: item.idx, confidence: -1, drift: undefined as unknown as boolean, retried: false, reason: '无参考图，未校验' });
+              continue;
+            }
             
               // P1.2: 校验调用加 1 次重试（429/超时等瞬时失败），降低 check_failed 占比
               try {

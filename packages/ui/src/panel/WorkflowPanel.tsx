@@ -9,6 +9,8 @@ interface WorkflowPanelProps {
   showTaskCenter: boolean;
   sidebarCollapsed: boolean;
   onToggleSidebar: () => void;
+  /** 切到「工作流」标签时重新拉取列表（接口新建的工作流无需重启即可见） */
+  onShowWorkflows?: () => void;
 }
 
 type TabType = "nodes" | "workflows";
@@ -61,7 +63,7 @@ const FILTERS: Array<{ key: CategoryFilter; label: string }> = [
 export function WorkflowPanel({
   onAddNode, workflows, onLoad,
   onToggleTaskCenter, showTaskCenter,
-  sidebarCollapsed, onToggleSidebar
+  sidebarCollapsed, onToggleSidebar, onShowWorkflows
 }: WorkflowPanelProps) {
   const [search, setSearch] = useState("");
   const [activeFilter, setActiveFilter] = useState<CategoryFilter>("全部");
@@ -152,7 +154,7 @@ export function WorkflowPanel({
                 cursor: "pointer",
                 transition: "all 0.15s",
               }}
-              onClick={() => setActiveTab("workflows")}
+              onClick={() => { setActiveTab("workflows"); onShowWorkflows?.(); }}
             >
               工作流
               {workflows.length > 0 && (
