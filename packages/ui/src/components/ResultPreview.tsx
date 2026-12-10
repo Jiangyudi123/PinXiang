@@ -70,7 +70,8 @@ export function ResultPreview({ nodeResults, nodeIdStates, executionId, onRegene
 
   for (const [nodeId, ports] of Object.entries(nodeResults)) {
     const state = nodeIdStates?.[nodeId];
-    if (state?.status !== "success") continue;
+    // 有结果但没状态记录时，按成功处理（历史回填、跨会话场景）
+    if (state && state.status !== "success") continue;
     for (const [portId, result] of Object.entries(ports)) {
       if (result.type === DataType.IMAGE || result.type === DataType.VIDEO || result.type === DataType.RESULT) {
         const val = result.value as Record<string, unknown> | undefined;

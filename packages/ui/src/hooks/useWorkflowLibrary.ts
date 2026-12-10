@@ -3,6 +3,28 @@ import type { Node, Edge } from "reactflow";
 import { toast } from "../components/ToastContainer.tsx";
 
 /**
+ * P1：把素材的本地资产地址（/api/assets/<id>/file）固化成 dataURL。
+ * 背景：资产库会被清理（重载工作流后再跑，相对地址读不到 → 抠图节点 400）。
+ * 失败/非资产地址 → 原样返回（绝不阻断保存）。
+ */
+export async function materialUrlToDataUrl(url: string): Promise<string> {
+  if (!/^\/api\/assets\//.test(url)) return url;
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return url;
+    const blob = await res.blob();
+    return await new Promise<string>((resolve) => {
+      const fr = new FileReader();
+      fr.onload = () => resolve(typeof fr.result === 'string' && fr.result ? fr.result : url);
+      fr.onerror = () => resolve(url);
+      fr.readAsDataURL(blob);
+    });
+  } catch {
+    return url; // fetch 失败兜底为原值
+  }
+}
+
+/**
  * 从 App.tsx 抽出来的业务逻辑。
  * 依赖（状态、回调、工具）由 App 通过参数传进来，返回它自己产生的东西。
  */
@@ -22,15 +44,25 @@ export function useWorkflowLibrary(deps: any) {
   const { lastExecutionIdRef } = deps as any;
   const { edges } = deps as any;
   const { CANONICAL_PORTS_BY_TYPE } = deps as any;
-  const handleSaveWorkflow = useCallback(() => {
+  const handleSaveWorkflow = useCallback(async () => {
+    // P1：保存前把 material_input 的 /api/assets/... 素材地址转成 dataURL 写入，
+    // 让素材跟着工作流走（资产库被清理后重载再运行仍可用）；转换失败保留原值，不影响保存。
+    const serializedNodes = await Promise.all((nodes as any[]).map(async (n: any) => {
+      const params = (n?.data as any)?.params;
+      const materialUrl = String(params?.materialUrl ?? '');
+      if (!/^\/api\/assets\//.test(materialUrl)) return n;
+      const fixed = await materialUrlToDataUrl(materialUrl);
+      if (fixed === materialUrl) return n;
+      return { ...n, data: { ...(n.data as any), params: { ...params, materialUrl: fixed } } };
+    }));
     const existing = workflows.find(w => w.name === workflowName);
     const workflowData = {
       name: workflowName,
       version: "1.0",
       updatedAt: new Date().toLocaleString("zh-CN"),
-      nodeCount: nodes.length,
+      nodeCount: serializedNodes.length,
       data: {
-        nodes: nodes,
+        nodes: serializedNodes,
         edges: edges,
       },
     };

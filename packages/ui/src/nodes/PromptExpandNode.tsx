@@ -171,6 +171,24 @@ const PromptExpandNode: React.FC<NodeProps> = memo((props) => {
           />
         </div>
 
+        {/* P4：产品身份为空 → 黄条提醒（默认会走 AI 自动识别，猜错会污染全部 N 张图） */}
+        {productIdentity.trim() === '' ? (
+          <div
+            style={{
+              marginTop: 3,
+              padding: '3px 6px',
+              fontSize: 9,
+              lineHeight: '13px',
+              color: '#d29922',
+              background: 'rgba(210,153,34,0.10)',
+              border: '1px solid rgba(210,153,34,0.45)',
+              borderRadius: 3,
+            }}
+          >
+            ⚠ 未填产品身份，将自动识别，可能不准 → 建议先识别并核对
+          </div>
+        ) : null}
+
         {/* 风格/场景提示 */}
         <div style={{ marginTop: 4, display: 'flex', gap: 4, alignItems: 'flex-start' }}>
           <label style={{ ...labelStyle, width: 74 }}>风格场景</label>

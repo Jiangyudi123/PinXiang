@@ -138,6 +138,8 @@ export class PromptExpandNode extends BaseNode {
     const fallbackAnchorIn = ctx.inputs.get('product_identity');
     const fallbackAnchorText = String(fallbackAnchorIn?.value ?? '').trim();
     const effectiveAnchor = structuredAnchor || fallbackAnchorText || manualIdentity;
+    // P4：身份来源标注 —— 有锚点（结构化/兜底/手填）算 manual；一个都没有 → 本节点让 LLM 自己看图猜，算 auto
+    const identitySource: 'auto' | 'manual' = effectiveAnchor ? 'manual' : 'auto';
     if (structuredAnchor) {
       console.log(`[PromptExpandNode] 使用结构化特征锚点（${structuredAnchor.length} 字，来源 product_identity 节点）`);
     } else if (fallbackAnchorText) {
@@ -274,6 +276,8 @@ export class PromptExpandNode extends BaseNode {
         N,
         platformKey,
         identity,
+        // P4：auto = 产品身份靠 AI 猜（结果墙应提示"自动识别，建议核对"）；manual = 有明确锚点
+        identitySource,
         // P4.1 目标语言（跨境：图上文字/说明语言码，下游 N7 兜底消费）
         targetLanguage,
         targetSite,

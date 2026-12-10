@@ -693,6 +693,8 @@ export default function App() {
         .then(rec => {
           if (rec?.nodeResults && typeof rec.nodeResults === 'object') {
             setExecutionResults(rec.nodeResults);
+            // P5：结果面板按 nodeIdStates[nodeId].status === 'success' 渲染，只回填结果会导致面板空白
+            if (rec?.nodeIdStates && typeof rec.nodeIdStates === 'object') setExecutionStates(rec.nodeIdStates);
             toast.success(`执行 ${eid.slice(0, 8)}… 结果已刷新`);
           }
         })
@@ -713,6 +715,10 @@ export default function App() {
       // 回填 nodeResults（用于结果 tab + 结果墙画布）
       if (rec?.nodeResults && typeof rec.nodeResults === 'object') {
         setExecutionResults(rec.nodeResults);
+      }
+      // P5：同时回填节点状态，否则结果面板（按 status === 'success' 过滤）一片空白
+      if (rec?.nodeIdStates && typeof rec.nodeIdStates === 'object') {
+        setExecutionStates(rec.nodeIdStates);
       }
       lastExecutionIdRef.current = executionId;
       toast.info(`已加载执行 ${executionId.slice(0,8)}…`);

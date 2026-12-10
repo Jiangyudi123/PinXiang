@@ -118,7 +118,12 @@ export async function normalizeInputImage(refUrl: string): Promise<{ ref: string
           };
         }
       } catch { /* fallthrough */ }
-      return { ref: refUrl, note: '输入图落地失败（下载/解码失败），原样透传给 provider' };
+      // P1：落地失败 + 本地 HTTP 也拉不到 → 绝不能把相对路径（/api/assets/...）原样透传给 provider，
+      // 否则 Agnes 报 400 "does not support localhost or private network URLs"。这里直接给中文可行动提示。
+      if (!/^data:/i.test(refUrl) && !/^https?:\/\/(?!127\.0\.0\.1|localhost)/i.test(refUrl)) {
+        throw new Error('素材已失效：图片地址读不到（可能素材被清理）。请在「素材输入」节点重新选择图片后运行。');
+      }
+      return { ref: refUrl, note: '输入图落地失败，原样透传' };
     }
     tmpFiles.push(localIn);
 
@@ -171,6 +176,8 @@ export async function normalizeInputImage(refUrl: string): Promise<{ ref: string
       note: `已归一化输入图 ${w}x${h} → ${tw}x${th}（provider 要求边长 ${IMG_MIN_SIDE}~${IMG_MAX_SIDE}）`,
     };
   } catch (e) {
+    // 「素材已失效」是给卖家的可行动提示，不能被兜底降级吞掉（吞掉就会把相对路径透传给 provider → 400）
+    if (e instanceof Error && e.message.startsWith('素材已失效')) throw e;
     return {
       ref: refUrl,
       note: `归一化失败，原样透传: ${e instanceof Error ? e.message : String(e)}`,

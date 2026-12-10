@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Node, Edge } from "reactflow";
 import { toast } from "../components/ToastContainer.tsx";
+import { materialUrlToDataUrl } from "./useWorkflowLibrary.ts";
 import type { NodeDefinition } from "pinxiang-core";
 
 /** 从 App.tsx 抽出来的业务逻辑（v2 搬迁）：依赖由 App 传入。 */
@@ -250,6 +251,9 @@ function estimateRun(nodes: any[]): { images: number; low: number; high: number;
                     // 实时槽位结果优先级更高，保留它们
                     setExecutionResults((prev) => ({ ...nr, ...prev }));
                   }
+                  // P5：无结果墙流程同样回填节点状态，否则「结果」标签全被 continue 掉
+                  const ns = rec?.nodeIdStates;
+                  if (ns && typeof ns === "object") setExecutionStates(ns);
                 })
                 .catch(() => { /* 回填失败不影响主流程 */ });
             }
@@ -324,11 +328,18 @@ function estimateRun(nodes: any[]): { images: number; low: number; high: number;
     // 现在把 UI 当前 nodes 的最新 params 全量作为 overrides 带上，每个节点的最新参数覆盖旧快照
     try {
       const overrides: Record<string, Record<string, unknown>> = {};
-      (nodes as any[]).forEach((n) => {
+      // P1：/api/assets/... 素材地址若在本地资产库已失效（重载工作流后常见），
+      // 运行前先转 dataURL；转不了保留原值，由 ImageBgRemoveNode 报「素材已失效，请重新选图」。
+      await Promise.all((nodes as any[]).map(async (n) => {
         if (n.data?.params && Object.keys(n.data.params).length > 0) {
-          overrides[n.id] = { ...n.data.params };
+          const params: Record<string, unknown> = { ...n.data.params };
+          const materialUrl = String(params.materialUrl ?? '');
+          if (/^\/api\/assets\//.test(materialUrl)) {
+            params.materialUrl = await materialUrlToDataUrl(materialUrl);
+          }
+          overrides[n.id] = params;
         }
-      });
+      }));
       const runResp = await fetch(`/api/workflows/${workflowId}/run`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

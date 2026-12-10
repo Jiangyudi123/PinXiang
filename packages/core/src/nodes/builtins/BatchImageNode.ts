@@ -455,7 +455,7 @@ export class BatchImageNode extends BaseNode {
     const driftThreshold = Math.max(0.5, Math.min(0.99, driftThresholdBase)); // 夹在 0.5~0.99 防误配
     if (!qcModeParam && catKey) console.log(`[BatchImageNode] 类目 ${catProfile.label} 推荐质检档：${qcMode}（抽检 ${qcSpotCount} 张，阈值 ${driftThreshold}）`);
     let driftCount = 0;
-    let driftDetails: Array<{ idx: number; confidence: number; drift: boolean | undefined; retried: boolean; reason?: string }> = [];
+    let driftDetails: Array<{ idx: number; confidence: number; drift: boolean | undefined; retried: boolean; reason?: string; weakest?: string }> = [];
     // 抽检模式：只对"被抽中"的张跑 VLM（其余沿用默认 pass，不计漂移码；全检=全部跑）
     // 抽中张：均匀步长 + 白底槽位必抽（保证主图永远过质检）
     const spotCheckIndices: Set<number> | null = qcMode === 'spot'
@@ -480,7 +480,7 @@ export class BatchImageNode extends BaseNode {
         // 出图 provider 没选 → 不跑 VLM（省 token、不误报），漂移标记留空（不影响出图；结果墙不显示漂移黄标），日志提示一次
         console.log('[BatchImageNode] 一致性质检开启但未配置校验 Provider/模型（跟出图 Provider 取不到值），跳过 VLM 校验');
       }
-      const driftThreshold = 0.85; // 自动调参：三期 T1 强锁 0.85，不再暴露给卖家
+      const driftThreshold = 0.9; // P3：逐项打分后调到 0.9（弱项 < 0.9 即判漂移），堵住"走形图判一致"
       const autoRetry = true;      // 自动调参：漂移自动补出（固定开）
       const driftMaxRetry = 3;     // 自动调参：最大 3 次（固定）
 
@@ -518,12 +518,17 @@ export class BatchImageNode extends BaseNode {
             continue;
           }
           try {
+            // P3：从「整体是否同一产品」改为「逐项独立打分」，避免材质/颜色被局部替换却判一致
             const vlmPrompt = [
               '你是产品一致性校验器。第一张图是参考图（产品原貌），第二张是 AI 生成的候选图。',
-              '判断两张图中的产品是否为同一个产品（外观/颜色/形状/材质/Logo 是否一致）。',
+              '逐项比对两张图，每项独立打分（0-1）：',
+              '1. 材质（是否同一材料质感，如织物/硅胶/塑料）',
+              '2. 颜色分布（主色、辅色位置是否一致）',
+              '3. 结构（盖子/提绳/扣件的形状与连接方式）',
+              '4. 文字与标识（logo、印字、吊牌是否保留）',
               '严格 JSON 输出（无其他文本）：',
-              '{ "confidence": 0.0~1.0, "drift": true|false, "reason": "15字内" }',
-              '要求：confidence 反映"是否同一产品"的把握度；任何一项核心特征不一致 → drift=true。',
+              '{ "material": 0.0~1.0, "color": 0.0~1.0, "structure": 0.0~1.0, "text": 0.0~1.0, "weakest": "material|color|structure|text", "reason": "15字内" }',
+              '要求：任一项核心特征（材质/颜色/结构/文字）不一致 → 该项给低分，weakest 填最弱那一项。',
             ].join('\n');
 
             let vlmText: string;
@@ -545,18 +550,32 @@ export class BatchImageNode extends BaseNode {
               }
             
 
-            // 解析 confidence
+            // 解析：P3 逐项打分（材质/颜色/结构/文字）→ confidence 取最弱项最小值
             let confidence = 1.0;
             let drift = false;
             let reason = '';
+            let weakest = '';
             try {
               let raw = vlmText.trim().replace(/^```(?:json)?/i, '').replace(/```$/i, '').trim();
               const s = raw.indexOf('{'), e = raw.lastIndexOf('}');
               if (s >= 0 && e > s) {
                 const j = JSON.parse(raw.slice(s, e + 1));
-                confidence = Number(j.confidence ?? 1.0);
-                drift = Boolean(j.drift);
-                reason = String(j.reason ?? '');
+                const DIMS = ['material', 'color', 'structure', 'text'];
+                const dims = DIMS.map(k => Number(j[k]));
+                if (dims.every(v => Number.isFinite(v))) {
+                  // 任一项不过即漂移：取四项最小值，而不是"整体像不像同一个产品"
+                  confidence = Math.min(...dims);
+                  const weakestKey = DIMS[dims.indexOf(confidence)];
+                  weakest = typeof j.weakest === 'string' && DIMS.includes(j.weakest) ? j.weakest : weakestKey;
+                  drift = confidence < driftThreshold;
+                  reason = String(j.reason ?? '');
+                } else {
+                  // 兼容旧格式（VLM 只回整体 confidence）
+                  confidence = Number(j.confidence ?? 1.0);
+                  drift = Boolean(j.drift);
+                  reason = String(j.reason ?? '');
+                  if (typeof j.weakest === 'string') weakest = j.weakest;
+                }
               }
             } catch {
               console.warn(`[BatchImageNode] 第${item.idx + 1}张校验 VLM 返回格式异常，默认 pass`);
@@ -608,9 +627,9 @@ export class BatchImageNode extends BaseNode {
                   try {
                     const recheckPrompt = [
                       '你是产品一致性校验器。第 1 张图是卖家上传的参考产品图，第 2 张图是刚重出的候选图。',
-                      '请判断两张图中的产品是否同一产品（忽略角度/光照/背景差异，但核心特征/材质/logo/形状必须一致）。',
+                      '逐项比对两张图（忽略角度/光照/背景差异），每项独立打分（0-1）：材质 / 颜色分布 / 结构（盖子/提绳/扣件）/ 文字与标识。',
                       '严格 JSON 输出（无其他文本）：',
-                      '{ "confidence": 0.0~1.0, "drift": true|false, "reason": "15字内" }',
+                      '{ "material": 0.0~1.0, "color": 0.0~1.0, "structure": 0.0~1.0, "text": 0.0~1.0, "weakest": "material|color|structure|text", "reason": "15字内" }',
                     ].join('\n');
                     const reText = await callLLMMultiImage(cProvider, cModel, recheckPrompt, [checkRefImage, lastRetryUrl]);
                     let reConf = 1.0; let reDrift = false; let reReason = '';
@@ -619,8 +638,15 @@ export class BatchImageNode extends BaseNode {
                       const s2 = raw2.indexOf('{'), e2 = raw2.lastIndexOf('}');
                       if (s2 >= 0 && e2 > s2) {
                         const j2 = JSON.parse(raw2.slice(s2, e2 + 1));
-                        reConf = Number(j2.confidence ?? 1.0);
-                        reDrift = Boolean(j2.drift);
+                        // P3：复检同样取四项最小值（与首检同口径，避免复检用整体分放宽）
+                        const dims2 = ['material', 'color', 'structure', 'text'].map(k => Number(j2[k]));
+                        if (dims2.every(v => Number.isFinite(v))) {
+                          reConf = Math.min(...dims2);
+                          reDrift = reConf < driftThreshold;
+                        } else {
+                          reConf = Number(j2.confidence ?? 1.0);
+                          reDrift = Boolean(j2.drift);
+                        }
                         reReason = String(j2.reason ?? '');
                       }
                     } catch { /* 复检解析失败不阻塞，沿用上一轮 */ }
@@ -636,7 +662,7 @@ export class BatchImageNode extends BaseNode {
               }
             }
 
-            driftDetails.push({ idx: item.idx, confidence, drift: isDrift, retried, reason });
+            driftDetails.push({ idx: item.idx, confidence, drift: isDrift, retried, reason, weakest: weakest || undefined });
           } catch (e: unknown) {
             const errMsg = e instanceof Error ? e.message : String(e);
             console.warn(`[BatchImageNode] 第${item.idx + 1}张一致性校验失败（${errMsg.slice(0, 160)}），计为未校验（不再默认 pass，避免 VLM 没真跑成却假合格）`);
@@ -891,6 +917,11 @@ export class BatchImageNode extends BaseNode {
         qcNotChecked: driftDetails.filter(d => d.confidence === -1).length,
         // bug3: 结果墙消费 unrecoveredDriftCount（已修复漂移不触发警示）
         unrecoveredDriftCount: driftDetails.filter(d => d.drift && !d.retried).length,
+        // P2：已检张数（抽检模式下 ≠ 出图张数，结果墙据此显示「已检 N/M」，避免文案误以为是逐张全检）
+        qcCovered: {
+          checked: processed.filter(p => (p.consistency as any)?.checked === true).length,
+          total: n,
+        },
         driftDetails,
         // P4.2 语言校验结果
         langCheck: langCheckOn,
