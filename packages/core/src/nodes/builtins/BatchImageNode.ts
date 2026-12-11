@@ -152,7 +152,10 @@ export class BatchImageNode extends BaseNode {
       (u.startsWith('/api/assets/') && !u.startsWith('http'))
         ? (process.env.API_BASE || 'http://127.0.0.1:4000') + u
         : u;
-    const refImage = absAsset(refUrl);
+    // 修复：IMAGE 端口没接参考图时，退回上游「提示词生成」透传的源产品图，
+    // 让一致性校验有基准图可对比（此前无参考图 → 整批质检静默跳过）
+    const upSourceImage = String((ctx.inputs.get('prompts') as any)?.metadata?.sourceImage ?? '');
+    const refImage = absAsset(refUrl || upSourceImage);
     // 优先用上游 SkuCrawlerNode 的 main_images 输出（多张，注入路径下含本地资产）
     const mainImagesVal = ctx.inputs.get('main_images')?.value;
     let refUrls: string[] = [];
@@ -938,8 +941,9 @@ export class BatchImageNode extends BaseNode {
         // 修复「质检静默失效」：整批未检 / 部分未检时必须显式告警，不能让用户以为验过了
         qcWarning: (() => {
           if (!consistencyOn) return '';
-          if (n > 0 && qcCoveredStat.checked === 0 && qcNotCheckedCount > 0) {
-            return `整批未质检：${qcNotCheckedCount} 张缺少参考图或质检失败，本批实际未做一致性校验`;
+          if (n > 0 && qcCoveredStat.checked === 0) {
+            // 整批 0 检：张数按总出图数报，避免"9 张里只说 2 张"的口径错误
+            return `整批未质检：${n} 张全部未做一致性校验（缺参考图或质检失败）`;
           }
           if (qcNotCheckedCount > 0) {
             return `${qcNotCheckedCount} 张未校验（无参考图或质检失败），其余 ${qcCoveredStat.checked} 张已检`;
@@ -955,6 +959,8 @@ export class BatchImageNode extends BaseNode {
           }
           return '';
         })(),
+        // 语言自检告警（来自上游 prompt_expand：目标语言非中文但输出仍是中文）
+        languageWarning: String((ctx.inputs.get('prompts') as any)?.metadata?.languageWarning ?? ''),
         driftDetails,
         // P4.2 语言校验结果
         langCheck: langCheckOn,

@@ -1,6 +1,6 @@
 {
   "name": "pinxiang",
-  "version": "1.6.2",
+  "version": "1.6.3",
   "private": true,
   "description": "品相 · 电商视觉内容生产工具（引擎 + 服务端 + 界面 + 桌面外壳）",
   "workspaces": [

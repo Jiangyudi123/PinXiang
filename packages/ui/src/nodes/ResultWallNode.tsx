@@ -202,7 +202,10 @@ const ResultWallNode: React.FC<NodeProps> = memo((props) => {
   // ① 修复：结果墙"未质检"灰标——自拉上游 batch_image 的 metadata.consistencyCheck
   // 不能只靠 App 注入的 selfResult（注入时机/缓存会导致 metadata 缺失，灰标常驻误显）
   // 有 executionId + batchNodeId 时直接 GET /api/executions/:id 读 result.metadata
-  const [upstreamMeta, setUpstreamMeta] = useState<{ consistencyCheck?: boolean; langCheck?: boolean } | null>(null);
+  const [upstreamMeta, setUpstreamMeta] = useState<{
+    consistencyCheck?: boolean; langCheck?: boolean;
+    qcWarning?: string; sizeWarning?: string; languageWarning?: string;
+  } | null>(null);
   useEffect(() => {
     if (!executionId || !batchNodeId) return;
     // 失败就清空：本次执行失败时不拉旧 success 的 metadata，避免残留旧质检标记
@@ -586,6 +589,24 @@ const ResultWallNode: React.FC<NodeProps> = memo((props) => {
             />
           )}
         </div>
+        {/* 运行告警条：质检整批未检 / 尺寸不符 / 语言未生效——都不再静默 */}
+        {(() => {
+          const warns = [
+            upstreamMeta?.qcWarning ? { t: '质检', m: upstreamMeta.qcWarning, c: '#d29922' } : null,
+            upstreamMeta?.languageWarning ? { t: '语言', m: upstreamMeta.languageWarning, c: '#d29922' } : null,
+            upstreamMeta?.sizeWarning ? { t: '尺寸', m: upstreamMeta.sizeWarning, c: '#8b949e' } : null,
+          ].filter(Boolean) as Array<{ t: string; m: string; c: string }>;
+          if (warns.length === 0) return null;
+          return (
+            <div style={{ margin: '2px 8px 4px', display: 'flex', flexDirection: 'column', gap: 2 }}>
+              {warns.map((w, i) => (
+                <div key={i} style={{ fontSize: 9, color: w.c, lineHeight: 1.4 }}>
+                  ⚠ {w.t}：{w.m}
+                </div>
+              ))}
+            </div>
+          );
+        })()}
         {/* 3×5 格子（cols=5，默认 15 格 = 3 行 × 5 列） */}
         {slots.length > 0 ? (
           <div style={{ margin: '4px 8px' }}>

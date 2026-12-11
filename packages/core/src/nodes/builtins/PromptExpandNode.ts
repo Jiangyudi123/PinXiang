@@ -171,10 +171,20 @@ export class PromptExpandNode extends BaseNode {
       id: 'Bahasa Indonesia', ms: 'Bahasa Melayu', th: 'ไทย', vi: 'Tiếng Việt',
       ru: 'Русский', hi: 'हिन्दी', pt: 'Português', si: 'සිංහල', my: 'မြန်မာ', ne: 'नेपाली',
     };
-    const langReq = targetLanguage
-      ? `\n\nP4 语言要求（跨境·必须遵守）：${targetSite ? `本图面向「${platformLabel}·${targetSite}」站点，` : `本图面向「${platformLabel}」，`}所有图上文字、说明、标注必须用 ${LANGUAGE_NAMES_[targetLanguage] ?? targetLanguage}（语言码 ${targetLanguage}），不得出现中文或其他语言。提示词本身也用 ${targetLanguage} 语言书写（如 ${targetLanguage === 'ja' ? '日本語' : targetLanguage === 'ru' ? 'русский' : targetLanguage}），便于出图模型按目标语言生成图上文字。`
-      : '';
+    const langName = targetLanguage ? (LANGUAGE_NAMES_[targetLanguage] ?? targetLanguage) : '';
+    const langReq = targetLanguage && targetLanguage !== 'zh'
+      ? [
+          `【MANDATORY LANGUAGE RULE — HIGHEST PRIORITY】`,
+          `Write EVERY prompt in ${langName} (language code: ${targetLanguage}).`,
+          `Do NOT use Chinese characters anywhere in the ${ranked.length} prompt lines, including the【N】 labels content.`,
+          `Only the fixed structural markers (【身份】/【1】…) stay as-is; everything after them must be ${langName}.`,
+          targetSite ? `Target marketplace: ${platformLabel} · ${targetSite}.` : `Target marketplace: ${platformLabel}.`,
+        ].join('\n')
+      : (targetLanguage
+          ? `\n\n语言要求：目标市场为「${platformLabel}」，所有文案用中文（语言码 zh）。`
+          : '');
     const expandPrompt = [
+      ...(langReq ? [langReq, ''] : []),
       `你是一名电商主图提示词专家。下面是一个电商平台（${platformLabel}）的商品，有 ${ranked.length} 个卖点：`,
       ranked.map((sp, i) => `  ${i + 1}. ${sp}`).join('\n'),
       '',
@@ -238,6 +248,24 @@ export class PromptExpandNode extends BaseNode {
         }
       }
       llmText = await callLLM(providerId, modelId, expandPrompt, imageRef);
+      // 修复「设置俄文/泰文却输出中文」：生成后检查汉字占比，超标即重试一次（强指令），仍超标则告警
+      const cjkRatio = (t: string) => {
+        const cjk = (t.match(/[\u4e00-\u9fa5]/g) || []).length;
+        const letters = (t.match(/[A-Za-z\u00c0-\u024f\u0400-\u04ff\u0e00-\u0e7f]/g) || []).length + cjk;
+        return letters === 0 ? 0 : cjk / letters;
+      };
+      if (targetLanguage && targetLanguage !== 'zh' && cjkRatio(llmText) > 0.15) {
+        console.warn(`[PromptExpandNode] 目标语言 ${targetLanguage} 但输出含大量汉字（占比 ${(cjkRatio(llmText) * 100).toFixed(0)}%），重试一次强制 ${targetLanguage}`);
+        const retryPrompt = [
+          `【CRITICAL】Your previous answer was written in Chinese. That is WRONG.`,
+          `Rewrite ALL ${ranked.length} prompts in ${langName} ONLY. Zero Chinese characters allowed.`,
+          `Keep the same meaning, same 4-section structure, same product identity.`,
+          ``,
+          expandPrompt,
+        ].join('\n');
+        const retryText = await callLLM(providerId, modelId, retryPrompt, imageRef);
+        if (cjkRatio(retryText) < cjkRatio(llmText)) llmText = retryText;
+      }
       console.log(`[PromptExpandNode] LLM ${providerId}/${modelId} 扩写 ${ranked.length} 条完成（${llmText.length} 字）${imageRef ? '（含产品图参考）' : ''}`);
     
 
@@ -281,6 +309,17 @@ export class PromptExpandNode extends BaseNode {
         // P4.1 目标语言（跨境：图上文字/说明语言码，下游 N7 兜底消费）
         targetLanguage,
         targetSite,
+        // 修复：把源产品图透传给下游 batch_image，作为一致性校验的参考图兜底
+        // （避免"没接 SKU 采集 → 没有参考图 → 整批质检跳过"）
+        sourceImage: imageSrc || undefined,
+        // 语言自检结果：目标语言非中文但输出仍是中文时，供结果墙提示「语言可能未生效」
+        languageWarning: (() => {
+          if (!targetLanguage || targetLanguage === 'zh') return '';
+          const cjk = (llmText.match(/[\u4e00-\u9fa5]/g) || []).length;
+          const letters = (llmText.match(/[A-Za-z\u00c0-\u024f\u0400-\u04ff\u0e00-\u0e7f]/g) || []).length + cjk;
+          const ratio = letters === 0 ? 0 : cjk / letters;
+          return ratio > 0.15 ? `提示词仍以中文为主（${(ratio * 100).toFixed(0)}%），目标语言 ${targetLanguage} 可能未生效，请核对图上文字` : '';
+        })(),
         perSellpoint: prompts.map((pr, i) => ({ index: i, sellpoint: ranked[i], prompt: pr })),
       },
     });
