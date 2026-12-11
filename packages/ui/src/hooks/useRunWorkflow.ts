@@ -42,9 +42,17 @@ function estimateRun(nodes: any[]): { images: number; low: number; high: number;
     const params = d.params || {};
     if (type === "batch_image") {
       const nCount = Number(params.n ?? params.count ?? 0);
-      const platform = String(params.platformKey || "");
-      // 没填张数时，按平台表格的常见上限估
-      images += nCount > 0 ? nCount : (platform === "亚马逊" ? 9 : platform === "Temu" ? 10 : 5);
+      // 张数优先取本节点参数；否则跟上游「卖点分层」的平台规格（与执行期同源，避免估 5 张实际出 9 张）
+      let platform = String(params.platformKey || "");
+      if (!platform) {
+        const up = (nodes as any[]).find(m => String((m.data || m)?.nodeType || m?.type) === "sellpoint_tier");
+        platform = String(((up?.data || up)?.params || {}).platform || "");
+      }
+      const platformN: Record<string, number> = {
+        "亚马逊": 9, "速卖通": 6, "Shopee": 9, "Temu": 10, "Lazada": 8,
+        "TikTok Shop": 9, "eBay": 24, "Ozon": 15, "美客多": 10, "Daraz": 8,
+      };
+      images += nCount > 0 ? nCount : (platformN[platform] ?? 5);
       models.push(String(params.modelId || ""));
     } else if (type === "image_model" || type === "image_batch_gen" || type === "universal_image") {
       images += Number(params.count ?? 1) || 1;

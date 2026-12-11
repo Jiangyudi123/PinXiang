@@ -1,6 +1,6 @@
 {
   "name": "pinxiang-core",
-  "version": "1.6.1",
+  "version": "1.6.2",
   "description": "品相 · 面向电商视觉内容生产的节点式 AI 工作流引擎：DAG 调度、异步任务管理、多模型 Provider 适配",
   "type": "module",
   "license": "SEE LICENSE IN LICENSE",

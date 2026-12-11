@@ -909,6 +909,13 @@ export class BatchImageNode extends BaseNode {
       errorCode = errorCode ? errorCode + '+' + langErrCodes.join('+') : langErrCodes.join('+');
     }
 
+    // 质检覆盖与未检张数（供 metadata 告警复用，避免多处重复计算）
+    const qcCoveredStat = {
+      checked: processed.filter(p => (p.consistency as any)?.checked === true).length,
+      total: n,
+    };
+    const qcNotCheckedCount = driftDetails.filter(d => d.confidence === -1).length;
+
     const nr = new Map<string, NodeResult>();
     nr.set('result', {
       portId: 'result', type: DataType.RESULT,
@@ -927,10 +934,27 @@ export class BatchImageNode extends BaseNode {
         // bug3: 结果墙消费 unrecoveredDriftCount（已修复漂移不触发警示）
         unrecoveredDriftCount: driftDetails.filter(d => d.drift && !d.retried).length,
         // P2：已检张数（抽检模式下 ≠ 出图张数，结果墙据此显示「已检 N/M」，避免文案误以为是逐张全检）
-        qcCovered: {
-          checked: processed.filter(p => (p.consistency as any)?.checked === true).length,
-          total: n,
-        },
+        qcCovered: qcCoveredStat,
+        // 修复「质检静默失效」：整批未检 / 部分未检时必须显式告警，不能让用户以为验过了
+        qcWarning: (() => {
+          if (!consistencyOn) return '';
+          if (n > 0 && qcCoveredStat.checked === 0 && qcNotCheckedCount > 0) {
+            return `整批未质检：${qcNotCheckedCount} 张缺少参考图或质检失败，本批实际未做一致性校验`;
+          }
+          if (qcNotCheckedCount > 0) {
+            return `${qcNotCheckedCount} 张未校验（无参考图或质检失败），其余 ${qcCoveredStat.checked} 张已检`;
+          }
+          return '';
+        })(),
+        // 修复「平台尺寸不生效」：模型默认出 1024，与平台要求不一致时明确提示
+        sizeRequested: size,
+        sizeWarning: (() => {
+          const m = String(modelId || routedProvider || '');
+          if (/agnes-image/i.test(m) && size && !/^1024x1024$/i.test(size)) {
+            return `平台要求 ${size}，Agnes 图像模型实际按 1024×1024 输出；上传前请缩放或改用支持该尺寸的模型`;
+          }
+          return '';
+        })(),
         driftDetails,
         // P4.2 语言校验结果
         langCheck: langCheckOn,

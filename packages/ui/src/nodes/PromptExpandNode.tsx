@@ -176,6 +176,11 @@ const PromptExpandNode: React.FC<NodeProps> = memo((props) => {
             onClick={(e) => e.stopPropagation()}
             onMouseDown={(e) => e.stopPropagation()}
           />
+            <div style={{ fontSize: 9, marginTop: 2, color: productIdentity.trim() ? '#3fb950' : '#d29922' }}>
+              {productIdentity.trim()
+                ? '● 当前：手填身份（会锁死全部 N 张图的外观，换产品记得改）'
+                : '● 当前：空 → 运行时由 AI 看图自动识别（猜错会污染全部 N 张图）'}
+            </div>
         </div>
 
         {/* P4：产品身份为空 → 黄条提醒（默认会走 AI 自动识别，猜错会污染全部 N 张图） */}

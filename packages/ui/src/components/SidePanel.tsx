@@ -284,6 +284,10 @@ export function SidePanel({
           </div>
         )}
 
+        {/* 结果 Tab：打开时若还没有结果，但有上次执行 ID → 自动拉取，避免「跑完看不见」 */}
+        {activeTab === "results" && Object.keys(nodeResults).length === 0 && executionId && onLoadExecution && (
+          <AutoLoadExecution executionId={executionId} onLoad={onLoadExecution} />
+        )}
         {/* 结果 Tab */}
         {activeTab === "results" && (
           <div style={{ height: "100%", overflow: "hidden" }}>
@@ -501,3 +505,15 @@ export function SidePanel({
     </div>
   );
 }
+/** 结果标签自动补拉：只在「有执行 ID 但面板为空」时触发一次，避免死循环 */
+function AutoLoadExecution({ executionId, onLoad }: { executionId: string; onLoad: (id: string) => void }) {
+  const doneRef = React.useRef<string>("");
+  React.useEffect(() => {
+    if (doneRef.current === executionId) return;
+    doneRef.current = executionId;
+    onLoad(executionId);
+  }, [executionId, onLoad]);
+  return null;
+}
+
+
